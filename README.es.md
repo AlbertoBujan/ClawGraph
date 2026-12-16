@@ -18,15 +18,18 @@ En todos los casos hace falta tener Claude Code instalado (en Windows, dentro de
 
 **Lo cómodo:** crea el icono una vez (`./clawgraph.sh --crear-acceso` en Ubuntu, `.\ClawGraph.cmd -CrearAcceso` en Windows). Después, un clic en **ClawGraph** (escritorio, Actividades, dock o barra de tareas) arranca el visor si hace falta y lo abre en **su propia ventana**, como una aplicación: sin pestañas ni barra de direcciones y con su icono.
 
+Mientras carga se ve una pantalla de «Cargando…» con el logo, con el tema y la variante que hayas elegido y una barra que avanza según lo que va cargando, y la interfaz aparece ya con los datos. En Windows no sale ninguna consola y la pantalla de carga aparece al instante, mientras arranca el servidor (si algo falla, un aviso dice qué).
+
 - **En Ubuntu** la ventana es propia (`ventana.py`, con GTK y WebKit, el motor de GNOME Web, que Ubuntu ya trae): un solo icono en el dock, y un segundo clic trae al frente la que ya hay. Ctrl+R recarga, Ctrl+/Ctrl− cambian el zoom y los enlaces externos (PRs…) se abren en tu navegador. Con `--chrome` se usa Chrome en modo app como antes; si no hay WebKit para Python (`sudo apt install python3-gi gir1.2-webkit2-4.1`), también.
 - **En Windows**, y en Ubuntu con `--chrome`, la ventana es Chrome (o Chromium, Edge o Brave) en modo app, con un perfil aparte (`~/.config/clawgraph/ventana`, `%LOCALAPPDATA%\ClawGraph\ventana`): no se mezcla con tus pestañas y recuerda su tamaño.
 - Si no hay ninguno de esos navegadores, se abre en una pestaña del predeterminado. `--pestana` (`-Pestana` en Windows) fuerza la pestaña.
-- **Cerrar la ventana cierra las sesiones.** Antes, un aviso lista las sesiones abiertas y, al confirmar, se cierran todas (como con `/exit`, con SIGTERM a cada `claude`) y luego la ventana. Su conversación queda guardada: se reabren desde **Sesiones** → **Reabrir**. Incluye las sesiones que abriste en tu propia terminal (fuera de tmux): el aviso las lista todas.
+- **Cerrar la ventana lo para todo**: las sesiones abiertas y el visor (el servidor). El siguiente clic en **ClawGraph** lo vuelve a arrancar. El servidor sigue en marcha si está en modo remoto (para los otros dispositivos) o si hay otra ventana o pestaña del visor abierta.
+- **Las sesiones, con aviso.** Antes un aviso lista las sesiones abiertas y, al confirmar, se cierran todas (como con `/exit`, con SIGTERM a cada `claude`) y luego la ventana. Su conversación queda guardada: se reabren desde **Sesiones** → **Reabrir**. Incluye las sesiones que abriste en tu propia terminal (fuera de tmux): el aviso las lista todas.
 - **La ✕ de la ventana:**
   - En la ventana propia de Ubuntu: si hay sesiones abiertas, sale ese aviso con la lista y **Cancelar** deja todo como estaba; si no hay ninguna, se cierra sin más. Ctrl+Q hace lo mismo.
-  - En la de Chrome (Windows o `--chrome`) el navegador no deja mostrar un aviso propio: sale su aviso genérico «¿Salir del sitio?» y, si aceptas, las sesiones se cierran a los 5 s. Recargar no cierra nada (el cierre se anula si la misma ventana vuelve a conectarse), y si cerraste la ventana sin haberla tocado desde que se abrió, el navegador no puede avisar y no se cierra ninguna sesión.
-  - Una pestaña normal o el móvil nunca cierran sesiones al cerrarse.
-- El visor (el servidor) sigue en segundo plano tras salir, con el arranque automático. Para pararlo: `--stop`.
+  - En la de Chrome (Windows o `--chrome`) el navegador no deja mostrar un aviso propio: sale su aviso genérico «¿Salir del sitio?» y, si aceptas, las sesiones y el servidor se paran a los 5 s. Recargar no para nada (se anula si la misma ventana vuelve a conectarse), y si cerraste la ventana sin haberla tocado desde que se abrió, el navegador no puede avisar: se para el servidor, pero las sesiones siguen abiertas (el visor las vuelve a encontrar al abrirlo).
+  - Una pestaña normal o el móvil nunca paran nada al cerrarse.
+- Con el arranque automático, el visor ya está en marcha al iniciar sesión; tras cerrar la ventana queda parado hasta el siguiente clic. Para pararlo sin cerrar la ventana: `--stop`.
 
 ### Linux (Ubuntu)
 
@@ -90,6 +93,8 @@ Por defecto el visor solo escucha en este PC (`127.0.0.1`), porque quien abre la
 ### Windows (WSL)
 
 **Doble clic en `ClawGraph.cmd`** (o en el acceso directo que crea `-CrearAcceso`). Arranca `server.py` dentro de WSL en segundo plano y abre ClawGraph en su propia ventana de Chrome o Edge. El log queda en `/tmp/clawgraph-8765.log` de WSL.
+
+Sin consola: el `.cmd` se relanza con `conhost.exe --headless` (su propia consola se cierra al instante) y los accesos directos de `-CrearAcceso` ya llaman así a `start.ps1`, sin ningún parpadeo. Si los creaste con una versión anterior, vuelve a ejecutar `-CrearAcceso`. Las opciones `-Status`, `-Stop` y las demás siguen mostrando su salida en la consola. Al hacer clic se abre al instante una página de carga local (`cargando.html`, con tu tema e idioma) y, cuando el servidor contesta, la app la sustituye en la misma posición. Las ventanas no se ven hasta que han pintado, para que no aparezca el gris del navegador arrancando. La ventana usa Chrome sin proxy (`--no-proxy-server`): con la detección automática de proxy de Windows, Chrome tardaba hasta 18 s en cargar la primera vez. Sin consola, las comprobaciones de WSL (tmux, gh, claude) solo se hacen si el servidor no arranca.
 
 ```powershell
 .\ClawGraph.cmd -CrearAcceso     # acceso directo «ClawGraph» en el escritorio y arranque automático (carpeta Inicio)
@@ -228,7 +233,7 @@ La pestaña **Equipo** (junto a PRs) no tiene que ver con las sesiones (por eso 
 
 Empieza **en blanco**: no sigue a nadie hasta que añades a las personas que quieras por su login de GitHub. Mientras el equipo esté vacío no consulta GitHub.
 
-- **Cuándo se actualiza:** si hay alguien en el equipo, al arrancar ClawGraph (el servidor, no al abrir otra ventana) y cuando pulsas «Actualizar ahora». No hay actualización periódica. Tarda 15–25 minutos (GitHub limita las búsquedas), y mientras tanto se siguen viendo los datos anteriores.
+- **Cuándo se actualiza:** si hay alguien en el equipo, al arrancar ClawGraph (el servidor, no al abrir otra ventana) si los datos tienen más de 12 horas, y cuando pulsas «Actualizar ahora». No hay actualización periódica. Tarda 15–25 minutos (GitHub limita las búsquedas), y mientras tanto se siguen viendo los datos anteriores.
 - **Qué mira:** de cada persona, en los últimos 14 días:
   - sus commits en la rama por defecto de cualquier repo, y en **todas las ramas** de los repos del equipo y de los repos en los que se ha movido en los últimos 90 días (así se ve el trabajo en ramas feature antes del merge);
   - sus PRs, las reviews que ha hecho a otros y las que tiene pendientes.

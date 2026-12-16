@@ -704,7 +704,8 @@
     "Añadir repo (dueño/nombre o su URL)": "Add repo (owner/name or its URL)",
     "{repos} rama a rama": "{repos} branch by branch",
     "El equipo está vacío. Añade abajo a las personas que quieras seguir por su login de GitHub y pulsa «Actualizar ahora».": "The team is empty. Add the people you want to follow by their GitHub login below and press “Update now”.",
-    "«En qué trabaja» agrupa commits y PRs por la primera clave de ticket (tipo ABC-123) de la rama, el título de la PR o el mensaje del commit; sin clave, por repositorio. Los merges sin ticket (sincronizar una rama con otra) cuentan como actividad, pero no como tema.": "“Working on” groups commits and PRs by the first ticket key (like ABC-123) in the branch, the PR title or the commit message; without a key, by repository. Merges without a ticket (syncing one branch with another) count as activity, but not as a topic."
+    "«En qué trabaja» agrupa commits y PRs por la primera clave de ticket (tipo ABC-123) de la rama, el título de la PR o el mensaje del commit; sin clave, por repositorio. Los merges sin ticket (sincronizar una rama con otra) cuentan como actividad, pero no como tema.": "“Working on” groups commits and PRs by the first ticket key (like ABC-123) in the branch, the PR title or the commit message; without a key, by repository. Merges without a ticket (syncing one branch with another) count as activity, but not as a topic.",
+    "Esperando al servidor de ClawGraph…": "Waiting for the ClawGraph server…"
   },
   "fr": {
     "#{n} mergeada en {b}": "#{n} mergée dans {b}",
@@ -1411,7 +1412,8 @@
     "Añadir repo (dueño/nombre o su URL)": "Ajouter un dépôt (propriétaire/nom ou son URL)",
     "{repos} rama a rama": "{repos} branche par branche",
     "El equipo está vacío. Añade abajo a las personas que quieras seguir por su login de GitHub y pulsa «Actualizar ahora».": "L’équipe est vide. Ajoute ci-dessous les personnes que tu veux suivre par leur login GitHub, puis appuie sur « Mettre à jour ».",
-    "«En qué trabaja» agrupa commits y PRs por la primera clave de ticket (tipo ABC-123) de la rama, el título de la PR o el mensaje del commit; sin clave, por repositorio. Los merges sin ticket (sincronizar una rama con otra) cuentan como actividad, pero no como tema.": "« Travaille sur » regroupe commits et PRs par la première clé de ticket (du type ABC-123) de la branche, du titre de la PR ou du message du commit ; sans clé, par dépôt. Les merges sans ticket (synchroniser une branche avec une autre) comptent comme activité, mais pas comme sujet."
+    "«En qué trabaja» agrupa commits y PRs por la primera clave de ticket (tipo ABC-123) de la rama, el título de la PR o el mensaje del commit; sin clave, por repositorio. Los merges sin ticket (sincronizar una rama con otra) cuentan como actividad, pero no como tema.": "« Travaille sur » regroupe commits et PRs par la première clé de ticket (du type ABC-123) de la branche, du titre de la PR ou du message du commit ; sans clé, par dépôt. Les merges sans ticket (synchroniser une branche avec une autre) comptent comme activité, mais pas comme sujet.",
+    "Esperando al servidor de ClawGraph…": "En attente du serveur ClawGraph…"
   },
   "de": {
     "#{n} mergeada en {b}": "#{n} in {b} gemergt",
@@ -2118,6 +2120,7 @@
     "Añadir repo (dueño/nombre o su URL)": "Repo hinzufügen (Besitzer/Name oder URL)",
     "{repos} rama a rama": "{repos} Branch für Branch",
     "El equipo está vacío. Añade abajo a las personas que quieras seguir por su login de GitHub y pulsa «Actualizar ahora».": "Das Team ist leer. Füge unten die Personen, denen du folgen willst, mit ihrem GitHub-Login hinzu und drücke „Jetzt aktualisieren“.",
-    "«En qué trabaja» agrupa commits y PRs por la primera clave de ticket (tipo ABC-123) de la rama, el título de la PR o el mensaje del commit; sin clave, por repositorio. Los merges sin ticket (sincronizar una rama con otra) cuentan como actividad, pero no como tema.": "„Arbeitet an“ gruppiert Commits und PRs nach dem ersten Ticket-Schlüssel (etwa ABC-123) im Branch, im PR-Titel oder in der Commit-Nachricht; ohne Schlüssel nach Repository. Merges ohne Ticket (einen Branch mit einem anderen synchronisieren) zählen als Aktivität, aber nicht als Thema."
+    "«En qué trabaja» agrupa commits y PRs por la primera clave de ticket (tipo ABC-123) de la rama, el título de la PR o el mensaje del commit; sin clave, por repositorio. Los merges sin ticket (sincronizar una rama con otra) cuentan como actividad, pero no como tema.": "„Arbeitet an“ gruppiert Commits und PRs nach dem ersten Ticket-Schlüssel (etwa ABC-123) im Branch, im PR-Titel oder in der Commit-Nachricht; ohne Schlüssel nach Repository. Merges ohne Ticket (einen Branch mit einem anderen synchronisieren) zählen als Aktivität, aber nicht als Thema.",
+    "Esperando al servidor de ClawGraph…": "Warte auf den ClawGraph-Server…"
   }
 }

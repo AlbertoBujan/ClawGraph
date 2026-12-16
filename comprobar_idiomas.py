@@ -13,8 +13,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 html = open(os.path.join(HERE, "index.html"), encoding="utf-8").read()
 tr = json.load(open(os.path.join(HERE, "idiomas.json"), encoding="utf-8"))
-script = "\n".join(re.findall(r"<script>(.*?)</script>", html, re.S))
-markup = re.sub(r"<script>.*?</script>", "", html, flags=re.S)  # el HTML fijo, sin el JS
+# todos los <script>, también el principal (<script type="text/x-cg-main" id="cgMain">, que se ejecuta tras pintar)
+SCRIPT_RE = r"<script(?:\s[^>]*)?>(.*?)</script>"
+script = "\n".join(re.findall(SCRIPT_RE, html, re.S))
+markup = re.sub(SCRIPT_RE, "", html, flags=re.S)  # el HTML fijo, sin el JS
 
 keys = set()
 for m in re.finditer(r"""\bt\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`\\$]|\\.)*)`)""", script):

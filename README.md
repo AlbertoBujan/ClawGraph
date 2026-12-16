@@ -43,6 +43,8 @@ cd ClawGraph
 
 Launcher options: `--crear-acceso` (app icon, `cgclaude` command and autostart), `--status`, `--stop`, `--pestana` (open in a browser tab), `--remoto` (remote mode), `--port N`, `--no-browser`. On Windows: `.\ClawGraph.cmd -CrearAcceso | -Status | -Stop | -Pestana`.
 
+Closing the app window stops everything: the open sessions (after a confirmation) and the server, unless it runs in remote mode or another viewer window is open. The next click on **ClawGraph** starts it again. On Windows it launches without a console, and the window shows up directly with the loading screen.
+
 By hand: `python3 server.py --port 8765`, then open http://localhost:8765.
 
 ## Talking to sessions
