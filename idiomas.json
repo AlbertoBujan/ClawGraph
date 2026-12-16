@@ -28,7 +28,6 @@
     "<b>{n}</b> PRs abiertas": "<b>{n}</b> open PRs",
     "<b>{n}</b> PRs nuevas": "<b>{n}</b> new PRs",
     "<b>{n}</b> commits": "<b>{n}</b> commits",
-    "<b>{n}</b> de contexto": "<b>{n}</b> context",
     "<b>{n}</b> enviados": "<b>{n}</b> sent",
     "<b>{n}</b> mergeadas": "<b>{n}</b> merged",
     "<b>{n}</b> no está en un repositorio de GitHub.": "<b>{n}</b> is not in a GitHub repository.",
@@ -750,7 +749,11 @@
     "Te doy la bienvenida a ClawGraph": "Welcome to ClawGraph",
     "Terminar": "Finish",
     "Ver el recorrido otra vez": "Watch the tour again",
-    "{n} de {m}": "{n} of {m}"
+    "{n} de {m}": "{n} of {m}",
+    "Vida: {life}% (contexto usado: {pct}%)": "Life: {life}% (context used: {pct}%)",
+    "Pixel art": "Pixel art",
+    "Las sesiones flotan en un cielo nocturno de píxeles, con una barra de vida que baja según se llena el contexto. Sin marcar, cada sesión va en un círculo con el arco de contexto.": "Sessions float in a pixel-art night sky, with a health bar that drops as the context fills up. Unchecked, each session sits in a circle with the context arc.",
+    "<b>{used}</b> de {window} ({pct})": "<b>{used}</b> of {window} ({pct})"
   },
   "fr": {
     "{n} hoy (lo que cuentan las flechas)": "{n} aujourd’hui (ce que comptent les flèches)",
@@ -781,7 +784,6 @@
     "<b>{n}</b> PRs abiertas": "<b>{n}</b> PRs ouvertes",
     "<b>{n}</b> PRs nuevas": "<b>{n}</b> nouvelles PRs",
     "<b>{n}</b> commits": "<b>{n}</b> commits",
-    "<b>{n}</b> de contexto": "<b>{n}</b> de contexte",
     "<b>{n}</b> enviados": "<b>{n}</b> envoyés",
     "<b>{n}</b> mergeadas": "<b>{n}</b> mergées",
     "<b>{n}</b> no está en un repositorio de GitHub.": "<b>{n}</b> n’est pas dans un dépôt GitHub.",
@@ -1503,7 +1505,11 @@
     "Te doy la bienvenida a ClawGraph": "Bienvenue dans ClawGraph",
     "Terminar": "Terminer",
     "Ver el recorrido otra vez": "Revoir la visite",
-    "{n} de {m}": "{n} sur {m}"
+    "{n} de {m}": "{n} sur {m}",
+    "Vida: {life}% (contexto usado: {pct}%)": "Vie : {life} % (contexte utilisé : {pct} %)",
+    "Pixel art": "Pixel art",
+    "Las sesiones flotan en un cielo nocturno de píxeles, con una barra de vida que baja según se llena el contexto. Sin marcar, cada sesión va en un círculo con el arco de contexto.": "Les sessions flottent dans un ciel nocturne en pixel art, avec une barre de vie qui baisse à mesure que le contexte se remplit. Décoché, chaque session est dans un cercle avec l’arc de contexte.",
+    "<b>{used}</b> de {window} ({pct})": "<b>{used}</b> sur {window} ({pct})"
   },
   "de": {
     "{n} hoy (lo que cuentan las flechas)": "{n} heute (das zählen die Pfeile)",
@@ -1534,7 +1540,6 @@
     "<b>{n}</b> PRs abiertas": "<b>{n}</b> offene PRs",
     "<b>{n}</b> PRs nuevas": "<b>{n}</b> neue PRs",
     "<b>{n}</b> commits": "<b>{n}</b> Commits",
-    "<b>{n}</b> de contexto": "<b>{n}</b> Kontext",
     "<b>{n}</b> enviados": "<b>{n}</b> gesendet",
     "<b>{n}</b> mergeadas": "<b>{n}</b> gemergt",
     "<b>{n}</b> no está en un repositorio de GitHub.": "<b>{n}</b> ist in keinem GitHub-Repository.",
@@ -2256,6 +2261,10 @@
     "Te doy la bienvenida a ClawGraph": "Willkommen bei ClawGraph",
     "Terminar": "Fertig",
     "Ver el recorrido otra vez": "Tour noch einmal ansehen",
-    "{n} de {m}": "{n} von {m}"
+    "{n} de {m}": "{n} von {m}",
+    "Vida: {life}% (contexto usado: {pct}%)": "Leben: {life} % (Kontext belegt: {pct} %)",
+    "Pixel art": "Pixel-Art",
+    "Las sesiones flotan en un cielo nocturno de píxeles, con una barra de vida que baja según se llena el contexto. Sin marcar, cada sesión va en un círculo con el arco de contexto.": "Die Sitzungen schweben in einem Pixel-Nachthimmel, mit einer Lebensleiste, die sinkt, je voller der Kontext wird. Ohne Häkchen steht jede Sitzung in einem Kreis mit dem Kontextbogen.",
+    "<b>{used}</b> de {window} ({pct})": "<b>{used}</b> von {window} ({pct})"
   }
 }
