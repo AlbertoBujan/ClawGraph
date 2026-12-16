@@ -1,0 +1,84 @@
+# ClawGraph
+
+*English · [Español](README.es.md)*
+
+A local, live dashboard for all the **Claude Code** sessions running on your machine. See them as a graph, read their conversations, answer their questions and menus, and launch new ones, all from one window.
+
+> Unofficial community project. Not affiliated with or endorsed by Anthropic. Claude, Claude Code and Clawd are Anthropic's.
+
+## What it does
+
+- **Graph of sessions:** each session is a node. Arrows show the messages sessions send each other (`SendMessage` ⇄ `<cross-session-message>`), with counts, latency and live animation. Drag nodes around and group sessions in tabs.
+- **Live cards:** status (working, waiting, idle), context used, model and effort, git branch, uncommitted changes and the branch's PR.
+- **Conversation panel:** the transcript of any session, with its subagents, tool calls and background tasks.
+- **Talk to your sessions:** send prompts and `/` commands (with autocomplete), answer menus and permission prompts, change `/model` and `/effort`, stop a turn, attach images. Works with sessions started through `tmux`.
+- **Session manager:** launch, reopen, rename, favorite, group in folders, archive, compact and close sessions.
+- **PRs:** the open PRs of your sessions' repos, with CI and reviews, and a safe merge button.
+- **Team:** optional view of your teammates' GitHub activity (commits on any branch, PRs, reviews and alerts). It starts empty: you add the GitHub logins you want to follow.
+- **Remote mode:** open it from your phone on the same network, protected by a key.
+- Interface in English, Spanish, French and German. Two themes: Modern and Retro (pixel art).
+
+## Requirements
+
+- Linux, or Windows with WSL (Ubuntu).
+- `python3` 3.8 or later. No packages to install: standard library only.
+- `claude` (Claude Code).
+- Optional: `tmux`, to write to sessions and launch them; `gh` logged in (`gh auth login`), for the PRs and Team views.
+
+## Install
+
+From the **Releases** page:
+
+- **Ubuntu / Debian:** `sudo apt install ./clawgraph_<version>_all.deb`, then `clawgraph --crear-acceso` to add the desktop icon and autostart.
+- **Windows:** unzip `ClawGraph-<version>-windows.zip` somewhere permanent and double-click `ClawGraph.cmd`.
+- **Other Linux:** extract `ClawGraph-<version>-linux.tar.gz` and run `./clawgraph.sh`.
+
+Or straight from the source:
+
+```bash
+git clone https://github.com/AlbertoBujan/ClawGraph.git
+cd ClawGraph
+./clawgraph.sh               # starts the server if needed and opens the window
+```
+
+Launcher options: `--crear-acceso` (app icon, `cgclaude` command and autostart), `--status`, `--stop`, `--pestana` (open in a browser tab), `--remoto` (remote mode), `--port N`, `--no-browser`. On Windows: `.\ClawGraph.cmd -CrearAcceso | -Status | -Stop | -Pestana`.
+
+By hand: `python3 server.py --port 8765`, then open http://localhost:8765.
+
+## Talking to sessions
+
+ClawGraph reads every session, but it can only type into the ones running inside `tmux`. Start sessions from ClawGraph (**Sessions → + New session**) or from a terminal with:
+
+```bash
+cgclaude                 # new session in the current folder
+cgclaude --resume <id>   # resume a session
+```
+
+`cgclaude` runs `claude` inside a dedicated tmux server (`tmux -L clawgraph`) that leaves your own `~/.tmux.conf` alone.
+
+## Security and privacy
+
+Whoever opens the page can write to your Claude sessions (which run commands) and merge PRs, so:
+
+- It listens only on `127.0.0.1` and checks `Host` and `Origin` (protection against CSRF and DNS rebinding). Every POST needs a random token generated at each start.
+- Remote mode (`--remoto`) requires a key stored in `~/.config/clawgraph/remote-key`. It is plain HTTP: use it on your home network or over a VPN such as Tailscale.
+- It never writes to `~/.claude`. Its own data lives in `~/.config/clawgraph/` and `~/.cache/clawgraph/`.
+- Merges use `gh pr merge --match-head-commit`, never `--admin`, and only for the repos of your open sessions.
+- Nothing is sent anywhere except the `gh` calls to GitHub for the PRs and Team views.
+
+## How it works
+
+Two files do almost everything: `server.py` (a Python standard library HTTP server) and `index.html` (vanilla JS, no build). The server reads the files Claude Code writes, `~/.claude/sessions/*.json` and the `.jsonl` transcripts in `~/.claude/projects/`, incrementally, and reads the terminal screen through `tmux` to detect menus and dialogs.
+
+Those formats are not a public API: a new Claude Code version can break something. Issues and PRs are welcome.
+
+The full user guide, in Spanish, is [README.es.md](README.es.md). `CLAUDE.md` describes the architecture for contributors (and for Claude Code). The code and its comments are in Spanish, and so is that file.
+
+## Credits
+
+- Clawd animations: **Clawd 400** by 风花叶 (khiqwq), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([github.com/khiqwq/clawd-400](https://github.com/khiqwq/clawd-400)). Recolored per session. Unofficial fan art.
+- Retro theme fonts: VT323 and Press Start 2P, SIL Open Font License 1.1 (`fuentes/`).
+
+## License
+
+[MIT](LICENSE). Bundled third-party assets keep their own licenses (see above).
