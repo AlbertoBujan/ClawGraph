@@ -4,7 +4,10 @@
 
 Visor local, en vivo, de las conversaciones entre sesiones de Claude Code (`SendMessage` ⇄ `<cross-session-message>`).
 
-![Cinco sesiones en el grafo, con los mensajes que se han enviado dos de ellas abiertos en el panel de chat](docs/capturas/graph-and-chat.png)
+| | |
+|---|---|
+| ![Cinco sesiones flotando en un cielo nocturno de píxeles, cada una con su barra de vida, y el chat entre dos de ellas abierto](docs/capturas/graph-and-chat.png) | ![El mismo grafo sin pixel art: cada sesión en un círculo con el arco de contexto](docs/capturas/graph-circles.png) |
+| **Con pixel art:** las sesiones flotan en un cielo nocturno, con una barra de vida que baja según se llena el contexto. | **Sin pixel art:** el grafo clásico, cada sesión en un círculo con el arco de contexto. Se cambia en **Ajustes › Tema**. |
 
 | | |
 |---|---|
@@ -12,8 +15,8 @@ Visor local, en vivo, de las conversaciones entre sesiones de Claude Code (`Send
 | **Panel de conversación:** todo el transcript y una caja para escribir a la sesión. | **Contestar desde aquí:** preguntas, permisos y menús como botones. |
 | ![Las PRs abiertas del repo de una sesión, con checks, revisiones y botón de merge](docs/capturas/prs.png) | ![La vista Equipo: alertas y una tarjeta por persona con su actividad en GitHub](docs/capturas/team.png) |
 | **PRs:** checks, revisiones y un merge con salvaguardas. | **Equipo:** en qué está cada persona, según GitHub. |
-| ![Ajustes, con los temas Moderno y Retro y las variantes de Retro](docs/capturas/themes.png) | ![El mismo grafo y chat con el tema Moderno](docs/capturas/modern-theme.png) |
-| **Temas:** Retro (pixel art) y Moderno, cada uno con sus variantes de color. | **La misma vista en Moderno.** |
+| ![Ajustes, con los temas Moderno y Retro, las variantes de Retro y el ajuste Pixel art](docs/capturas/themes.png) | ![El mismo grafo y chat con el tema Moderno y pixel art](docs/capturas/modern-theme.png) |
+| **Temas:** Retro y Moderno, cada uno con sus variantes de color, y el ajuste **Pixel art**. | **La misma vista en Moderno.** |
 
 Las capturas están en inglés y salen de una demo con sesiones y datos inventados: `python3 docs/capturas/demo.py` (ver [Capturas](#capturas)).
 
@@ -276,7 +279,7 @@ Empieza **en blanco**: no sigue a nadie hasta que añades a las personas que qui
 El botón del engranaje, arriba a la derecha, abre **Ajustes**: a la izquierda, la lista de ajustes; al pulsar uno, se abre a la derecha. Hay tres:
 
 - **Idioma**: español, inglés, francés o alemán. Al cambiarlo, la página se recarga. La primera vez se elige al abrir la app (ver arriba). Se traduce toda la interfaz; lo que viene de fuera se queda como llega: las conversaciones, la pantalla de Claude Code y algunos mensajes y avisos del servidor (errores, progreso de la vista «Equipo»), que siguen en español.
-- **Tema**: cambia el aspecto de toda la interfaz.
+- **Tema**: cambia el aspecto de toda la interfaz y, con **Pixel art**, el del grafo.
 - **Ayuda**: **Ver el recorrido otra vez** y **Cómo funciona** (lo mismo que el botón **?**).
 
 Temas:
@@ -286,7 +289,9 @@ Temas:
 
 Cada tema tiene **variantes**, que son combinaciones de colores del mismo tema. Moderno tiene cinco: **Original**, **Carbón frío**, **Grafito cálido**, **Pizarra profunda** y **Gris neutro**; en ellas los bloques de código tienen su propio fondo, y el anillo de la sesión abierta y el botón «Detener» van en el color de acento. Retro tiene otras cinco: **Original**, **Monocromo técnico** (pizarra fría con cian), **Ámbar y carbón**, **Bosque y cobre** y **Ciruela y cian**. Cada tema recuerda su variante. Los colores de cada sesión (nodos, flechas y tarjetas) no cambian con la variante.
 
-El tema y la variante se aplican al momento y se guardan en el navegador (cada navegador o dispositivo recuerda los suyos).
+**Pixel art** (casilla en la misma página, marcada de serie; vale para los dos temas): las sesiones flotan en un cielo nocturno de píxeles, con luna, estrellas que titilan, alguna estrella fugaz, nubes que cruzan, montañas y una casita entre los pinos con humo en la chimenea. Cada muñeco lleva encima una **barra de vida**: llena con el contexto vacío, pierde segmentos según se llena (verde, ámbar o rojo), y la sesión abierta se marca con una flecha que bota encima. Sin marcar, el grafo de siempre: cada sesión en un círculo con el arco de contexto alrededor y un anillo en la abierta. Con «reducir movimiento» en el sistema, el cielo se queda quieto.
+
+El tema, la variante y el pixel art se aplican al momento y se guardan en el navegador (cada navegador o dispositivo recuerda los suyos).
 
 ## Vistas
 
@@ -297,8 +302,8 @@ Tres pestañas: **Grafo** (la inicial), **PRs** y **Equipo** (esta, sin relació
 No hay avisos de confirmación (mensaje enviado, texto copiado, sesión movida…): el resultado se ve en la propia interfaz. Solo sale un aviso abajo cuando algo falla.
 
 - **Grafo**: las sesiones como nodos y el número de mensajes en cada sentido. Las flechas van del color de quien escribe y son algo más gruesas cuantos más mensajes hay. Si el último es de hace menos de 2 minutos, la flecha brilla y unos puntos avanzan por ella hacia el destinatario. Haz clic en una flecha para abrir el **chat** entre esas dos sesiones.
-  - **Mover los nodos**: arrastra el círculo de una sesión a donde quieras; sus flechas y subagentes lo siguen. Al soltar se guardan las posiciones de todos los nodos de la pestaña, así que los demás ya no se recolocan solos, y las sesiones nuevas van a un hueco libre. El encuadre se ajusta al soltar para que quepa todo. Esc durante el arrastre lo cancela. **Recolocar** (botón pequeño abajo a la izquierda del grafo; sale si has movido algún nodo de la pestaña y pide dos clics) vuelve a la colocación automática de esa pestaña.
-  - **Pestañas del grafo** (encima del dibujo): **Todas** muestra siempre todas las sesiones; **+** crea otra pestaña y te deja escribir su nombre. Doble clic en una pestaña cambia el nombre (Enter guarda, Esc cancela) y su **✕** la borra con un segundo clic (sus sesiones siguen en «Todas»). Si alguna sesión de una pestaña está trabajando, la pestaña lleva delante el muñeco de Claude Code trabajando (al pasar el ratón, cuántas); «Todas» lo lleva si trabaja cualquiera. Desde PRs o Equipo, el mismo indicador aparece en el botón **Grafo**. Dentro de cada nodo del grafo está también el muñeco, del color de la sesión, y su animación cambia según lo que hace: libre medita, piensa, escribe la respuesta, lee o busca en el código, lo edita, ejecuta comandos (con animaciones propias para git, PRs con `gh`, tests, compilar, instalar dependencias y desplegar), busca en internet, usa MCP (Jira/Confluence y GitHub aparte), lanza subagentes o los espera, escribe a otra sesión, planifica, carga una skill, compacta, te pregunta, pide permiso, tiene un menú abierto, arranca o está cerrada. Además, unos segundos al terminar el turno, cuando falla una herramienta, al recibir un mensaje de otra sesión y al mergear una PR de su repo desde el visor. Las animaciones son de [Clawd 400](https://github.com/khiqwq/clawd-400) (ver «Créditos»). Bajo el nombre ya no va el estado (lo dice el muñeco), sino el % de contexto usado, en verde, ámbar o rojo; el arco de alrededor lo muestra igual.
+  - **Mover los nodos**: arrastra una sesión (su muñeco, o su círculo sin pixel art) a donde quieras; sus flechas y subagentes lo siguen. Al soltar se guardan las posiciones de todos los nodos de la pestaña, así que los demás ya no se recolocan solos, y las sesiones nuevas van a un hueco libre. El encuadre se ajusta al soltar para que quepa todo. Esc durante el arrastre lo cancela. **Recolocar** (botón pequeño abajo a la izquierda del grafo; sale si has movido algún nodo de la pestaña y pide dos clics) vuelve a la colocación automática de esa pestaña.
+  - **Pestañas del grafo** (encima del dibujo): **Todas** muestra siempre todas las sesiones; **+** crea otra pestaña y te deja escribir su nombre. Doble clic en una pestaña cambia el nombre (Enter guarda, Esc cancela) y su **✕** la borra con un segundo clic (sus sesiones siguen en «Todas»). Si alguna sesión de una pestaña está trabajando, la pestaña lleva delante el muñeco de Claude Code trabajando (al pasar el ratón, cuántas); «Todas» lo lleva si trabaja cualquiera. Desde PRs o Equipo, el mismo indicador aparece en el botón **Grafo**. Dentro de cada nodo del grafo está también el muñeco, del color de la sesión, y su animación cambia según lo que hace: libre medita, piensa, escribe la respuesta, lee o busca en el código, lo edita, ejecuta comandos (con animaciones propias para git, PRs con `gh`, tests, compilar, instalar dependencias y desplegar), busca en internet, usa MCP (Jira/Confluence y GitHub aparte), lanza subagentes o los espera, escribe a otra sesión, planifica, carga una skill, compacta, te pregunta, pide permiso, tiene un menú abierto, arranca o está cerrada. Si está libre y tienes su panel abierto, deja de meditar y se sienta a su escritorio con un café, atenta a lo que le escribas. Además, unos segundos al terminar el turno, cuando falla una herramienta, al recibir un mensaje de otra sesión y al mergear una PR de su repo desde el visor. Las animaciones son de [Clawd 400](https://github.com/khiqwq/clawd-400) (ver «Créditos»). Bajo el nombre no va el estado (lo dice el muñeco) ni el contexto (lo dicen la barra de vida o el arco y la cabecera del panel): solo el engranaje de subagentes trabajando, si los hay.
     - **Las sesiones que arrancas o reabres entran en la pestaña en la que estás** (desde «Nueva sesión», «+ Arrancar una sesión aquí» o «Reabrir»), y ya salen en ella mientras arrancan. En «Todas» no se les asigna pestaña (una reabierta conserva la que tenía).
     - **Cada pestaña recuerda su panel abierto** (la conversación de una sesión o el chat entre dos sesiones): al cambiar de pestaña se cierra el de la que dejas y se reabre el que tenías en la que llegas. Se recuerda también si recargas la página.
     - Arriba solo salen las **tarjetas** de las sesiones de la pestaña activa (en «Todas», todas). Si la pestaña está vacía, sale «+ Arrancar una sesión aquí». En PRs siempre salen todas.
@@ -311,7 +316,7 @@ No hay avisos de confirmación (mensaje enviado, texto copiado, sesión movida�
     - *Conversación*: el transcript completo en burbujas de chat, con el mismo formato que el chat entre sesiones (ver más abajo). Lo tuyo va a la derecha, en verde, sin avatar y sin nombre, como en WhatsApp (solo se marca «Respuesta» o «Comando» cuando lo es); lo de Claude y lo de otras sesiones, a la izquierda, con su avatar y su color. Claude firma con el nombre de la sesión (el que le hayas puesto con el lápiz, si lo cambiaste). Los mensajes con otras sesiones llevan sus ✓ / ✓✓ y salen recortados si son largos. Las herramientas van agrupadas (lo que despliegas se queda desplegado hasta que lo vuelves a pulsar), las compactaciones marcadas con el contexto de antes y de después, y los mensajes de otras sesiones. Incluye los mensajes que escribes mientras Claude trabaja.
     - Mientras Claude trabaja, abajo aparece su línea de estado como en la terminal: «✻ Transfiguring… (5m 9s · ↓ 29.6k tokens)» y debajo las herramientas en curso. Si la sesión corre en tmux, se lee de su pantalla (mismo verbo y datos); si no, se compone con el tiempo del turno y los tokens generados según el transcript.
     - *Terminal*: la pantalla real del terminal en vivo (requiere tmux), útil para ver menús de permisos.
-    - En la cabecera, junto a Conversación/Terminal, el **modelo y el esfuerzo** de la sesión («Opus 5.5 · alto»): los de su última petición a Claude, también el esfuerzo «solo esta sesión», que no queda en la configuración. Si los cambias con `/model` o `/effort`, se actualizan al momento. Detrás va el **límite de contexto** («Opus 5.5 · alto · 1M de contexto»); al pasar el ratón, cuánto lleva usado. No viene en los transcripts: se deduce del modelo (1M en Opus, Sonnet y Fable 5 o posteriores y en los «[1m]», 200k en el resto) o lo fijas con `--context-window`.
+    - En la cabecera, junto a Conversación/Terminal, el **modelo y el esfuerzo** de la sesión («Opus 5.5 · alto»): los de su última petición a Claude, también el esfuerzo «solo esta sesión», que no queda en la configuración. Si los cambias con `/model` o `/effort`, se actualizan al momento. Detrás va el **contexto usado** («Opus 5.5 · alto · 412k de 1M (41%)»), con el % en verde, ámbar o rojo; al pasar el ratón, los tokens exactos. No viene en los transcripts: se deduce del modelo (1M en Opus, Sonnet y Fable 5 o posteriores y en los «[1m]», 200k en el resto) o lo fijas con `--context-window`.
     - Abajo, la caja para escribir y las teclas rápidas. Lo que escribes y no envías se guarda por sesión: sigue ahí aunque cambies de vista o de sesión, o recargues la página (se olvida a los 14 días).
     - **Contestar desde aquí**: cuando Claude espera tu respuesta en un menú de la terminal (un permiso, una pregunta con opciones, la confianza en una carpeta nueva…), aparece encima de la caja la tarjeta «● Claude espera tu respuesta» con esas mismas opciones como botones, y «Cancelar (Esc)».
       - Las opciones se leen de la pantalla de la sesión (hace falta tmux), así que coinciden con lo que ves en Terminal. Al pulsar una, el visor comprueba que el menú sigue siendo el mismo, mueve la selección con ↑/↓, comprueba que ha llegado y pulsa Enter.
@@ -335,10 +340,10 @@ No hay avisos de confirmación (mensaje enviado, texto copiado, sesión movida�
       - Se guardan en `~/.cache/clawgraph/imagenes/` (solo legibles por tu usuario) y se borran a los 30 días. Hasta 10 MB cada una; PNG, JPEG, GIF o WebP.
       - Como la carpeta está fuera del proyecto, según tus permisos Claude puede pedirte confirmación para leerla: contéstale desde la vista Terminal o añade `Read(~/.cache/clawgraph/imagenes/**)` a los permisos permitidos de Claude Code.
     - Las tarjetas tienen siempre las mismas filas y el mismo ancho, para que no se muevan bajo el ratón al cambiar de sesión.
-  - **Tiempos**: «Y trabajando» bajo cada sesión, con un reloj delante (al pasar el ratón, desde cuándo está abierta). Bajo el nombre solo va el estado: los mensajes entre sesiones ya se cuentan en las flechas.
+  - **Tiempos**: «Y trabajando» bajo cada sesión, con un reloj delante (al pasar el ratón, desde cuándo está abierta). Bajo el nombre no va el número de mensajes: ya se cuentan en las flechas.
     - «Trabajando» suma la duración de los turnos de Claude (`turn_duration`) más el turno en curso.
     - Cada subagente muestra cuánto lleva trabajando (o cuánto tardó, si ya terminó).
-  - **Contexto**: el arco alrededor de cada nodo y el % bajo su nombre indican cuánto de la ventana de contexto está usando la sesión. Es verde por debajo del 50 %, ámbar hasta el 80 % y rojo a partir de ahí.
+  - **Contexto**: la barra de vida encima de cada muñeco (o, sin pixel art, el arco alrededor del nodo) y la cabecera de su panel indican cuánto de la ventana de contexto está usando la sesión. Es verde por debajo del 50 %, ámbar hasta el 80 % y rojo a partir de ahí.
     - Se calcula con el `usage` de su última respuesta (`input + cache_creation + cache_read`).
     - La ventana no viene en los transcripts: se deduce del modelo (1M para Opus/Sonnet/Fable 5, 200k para Haiku). Fuérzala con `--context-window 200000` si hace falta.
     - Al pasar el ratón ves los tokens exactos, el modelo y el coste acumulado. Las tarjetas muestran una barra con lo mismo.
@@ -367,7 +372,7 @@ python3 docs/capturas/demo.py            # en http://localhost:8767/; Ctrl+C la 
 python3 docs/capturas/demo.py --port 9000 --dir /tmp/demo   # otra carpeta (se conserva al salir)
 ```
 
-La primera vez la página se recarga una vez para ponerse en inglés (el idioma de la demo). Las capturas son de 1600 × 1000 (la de PRs, de 1600 × 600), con el tema Retro.
+La primera vez la página se recarga una vez para ponerse en inglés (el idioma de la demo). Las capturas son de 1600 × 1000 (la de PRs, de 1600 × 600), con el tema Retro y pixel art (`graph-circles.png`, sin él).
 
 ## Créditos
 

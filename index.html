@@ -7,7 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>window.CG_BOOT_ANIM = /*__CG_BOOT_ANIM__*/null;</script>
 <script>try { const t = localStorage.getItem('cg.theme'), v = t && localStorage.getItem('cg.variant.' + t);
-  if (t && t !== 'moderno') document.documentElement.dataset.theme = t; if (v && v !== 'base') document.documentElement.dataset.variant = v; } catch {}</script>
+  if (t && t !== 'moderno') document.documentElement.dataset.theme = t; if (v && v !== 'base') document.documentElement.dataset.variant = v;
+  if (localStorage.getItem('cg.pixel') === '0') document.documentElement.classList.add('nopixel'); } catch {}</script>
 <style>
   :root {
     --bg: #0e1016; --panel: #151922; --panel2: #1b202b; --border: #262c39; --border2: #323a4a;
@@ -96,6 +97,11 @@
   .graph .node.ghost:hover { opacity: .7; }
   .graph.dragging, .graph.dragging * { cursor: grabbing !important; }
   .graph .node.dragging { filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); }
+  /* mundo nocturno: el cielo es un canvas de baja resolución detrás del grafo (skyFit lo cuadra con #graph) */
+  .gsky { position: absolute; display: none; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; z-index: 0; }
+  :root:not(.nopixel) .main:has(> .graph.show) > .gsky { display: block; }
+  .graph.show { position: relative; z-index: 1; }
+  :root:not(.nopixel) .graph :is(.node, .agent) text { paint-order: stroke; stroke: #07061a; stroke-width: 3px; stroke-linejoin: round; }
   /* pestañas del grafo */
   .gtabs { display: none; flex: none; align-items: flex-end; gap: 2px; padding: 6px 12px 0; border-bottom: 1px solid var(--border); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
   .gtabs.show { display: flex; }
@@ -725,10 +731,12 @@
   body.dresize, body.dresize * { cursor: ew-resize !important; user-select: none !important; }
   body.dresize .graph, body.dresize .prs { transition: none !important; }
   .graph.withdrawer { padding-right: var(--drawer-w); }
-  .graph .node.open .selring { stroke-opacity: .9; }
   @media (max-width: 820px) { :root { --drawer-w: 100%; } .graph.withdrawer { padding-right: 0; } .dgrip { display: none; } }
   .graph .agent { cursor: pointer; }
-  .graph .agent .hit { fill: transparent; stroke: none; }
+  .graph .agent .hit, .graph .node .hit { fill: transparent; stroke: none; }
+  /* el muñeco cambia de fotograma cada 50 ms (<use href>): si recibiera el ratón, el elemento pulsado desaparecería
+     antes de soltar y el navegador no daría el clic. Los clics caen en la zona .hit o el círculo de debajo */
+  .graph svg.crab { pointer-events: none; }
   .graph .agent:hover .hit { fill: rgba(255,255,255,.04); }
   .graph .agent.sel .hit { fill: rgba(217,119,87,.10); stroke: var(--accent); stroke-width: 1.2; }
   .agdrawer { position: absolute; top: 0; right: 0; bottom: 0; width: var(--drawer-w); z-index: 20; display: flex; flex-direction: column;
@@ -923,7 +931,9 @@
   :root:not([data-theme])[data-variant=neutro] { --bg: #111111; --panel: #181818; --panel2: #222222; --border: #303030; --border2: #4c4c4c;
     --text: #e8e8e8; --muted: #969696; --faint: #676767; --accent: #ff7a3d; --ok: #60a5fa; --code: #1c1f24; }
   :root:not([data-theme])[data-variant] :is(.msgrow .bubble pre, .msgrow .bubble code, .ctext pre, .ctext code, .agtool .io pre, .convbody details.cmdout pre, .menucard .sscreen, .menucard .dscreen) { background: var(--code); }
+  :root:not([data-theme])[data-variant] .graph .selmark { fill: var(--accent); }
   :root:not([data-theme])[data-variant] .graph .selring { stroke: var(--accent); }
+  .graph .node.open .selring { stroke-opacity: .9; }
   :root:not([data-theme])[data-variant] .composer .stop { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
   :root:not([data-theme])[data-variant] .composer .stop:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: var(--accent); }
 
@@ -1078,6 +1088,7 @@ requestAnimationFrame(() => {
   <div class="body">
     <div class="main">
       <div class="gtabs" id="gtabs"></div>
+      <canvas class="gsky" id="gsky" aria-hidden="true"></canvas>
       <div class="graph" id="graph"></div>
       <button class="greset" id="gReset" data-i18n-t title="Olvidar dónde has puesto los nodos de esta pestaña y volver a la colocación automática (pide un segundo clic)"></button>
       <div class="agdrawer chatdrawer" id="chat"><div class="agh" id="chatHead"></div><div class="agb chatbody" id="chatBody"></div></div>
@@ -1599,7 +1610,7 @@ function renderGraph(items) {
     // lado: la curva se separa y además sale y llega girada TH radianes hacia ese lado, para que no se junten en los nodos
     const ux = dx / len, uy = dy / len, nx = -uy, ny = ux, pair = !!edges[e.to + '|' + e.from];
     const TH = pair ? 0.32 : 0, off = pair ? 34 : 20, c = Math.cos(TH), sn = Math.sin(TH);
-    const r0 = 52, r1 = 57;
+    const r0 = pixelArt() ? 30 * NODE_G : 52, r1 = pixelArt() ? 33 * NODE_G : 57;
     const sx = a.x + r0 * (ux * c - uy * sn), sy = a.y + r0 * (ux * sn + uy * c);      // u girado +TH (hacia n)
     const ex = b.x + r1 * (-ux * c - uy * sn), ey = b.y + r1 * (ux * sn - uy * c);     // -u girado -TH (también hacia n)
     const mx = (a.x + b.x) / 2 + nx * off, my = (a.y + b.y) / 2 + ny * off;
@@ -1622,12 +1633,15 @@ function renderGraph(items) {
     const p = pos[id], s = S.sessions[id], c = colorOf(id);
     const status = s ? s.status : 'ext';
     const st = statusLabel(status);
-    // indicador de contexto: arco alrededor del nodo con el % de la ventana usado
-    const ctx = s?.context, pct = ctx ? Math.min(100, ctx.pct) : null, ccol = ctxColor(pct), RG = 39, CIRC = 2 * Math.PI * RG;
-    const gauge = `<circle cx="${p.x}" cy="${p.y}" r="${RG}" fill="none" stroke="#262c39" stroke-width="5"/>` +
+    // contexto usado: con pixel art, barra de vida encima del muñeco (llena con el contexto vacío; baja según se
+    // llena); sin él, el arco alrededor del nodo con el % de la ventana usado
+    const ctx = s?.context, pct = ctx ? Math.min(100, ctx.pct) : null, ccol = ctxColor(pct), px = pixelArt(), RG = 39, CIRC = 2 * Math.PI * RG;
+    const gauge = px ? ctxBarSvg(p.x, p.y - 23 * NODE_G, pct, ccol) : `<circle cx="${p.x}" cy="${p.y}" r="${RG}" fill="none" stroke="#262c39" stroke-width="5"/>` +
       (pct != null ? `<circle cx="${p.x}" cy="${p.y}" r="${RG}" fill="none" stroke="${ccol}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(CIRC * pct / 100).toFixed(1)} ${CIRC.toFixed(1)}" transform="rotate(-90 ${p.x} ${p.y})"/>` : '');
-    // líneas de texto: 0 nombre · 1 estado · 3 tiempos · 2 comando en curso
-    const up = !!p.up, dy = (k) => p.y + (up ? [-120, -104, -72, -88][k] : [68, 84, 116, 100][k]);
+    // la línea de estado solo lleva los subagentes trabajando (el contexto lo dicen la barra de vida o el arco y la
+    // cabecera del panel): si no hay, las de debajo suben a su sitio
+    const noStatus = !ghosts.has(id) && !runningAgents(s), shift = (k) => (noStatus && k >= 2 ? (up ? 16 : -16) : 0);
+    const up = !!p.up, dy = (k) => p.y + shift(k) + (px ? (up ? [-140, -124, -92, -108][k] : [72, 88, 120, 104][k]) : (up ? [-120, -104, -72, -88][k] : [68, 84, 116, 100][k]));
     const tm = s?.times;
     const timeLine = tm?.openSince ? `<g><title>${t('Abierta desde {date} (desde que se abrió o se retomó la sesión)', { date: new Date(tm.openSince).toLocaleString(LOCALE) })}\n${tm.turnSince ? t('Tiempo trabajando: suma de los turnos de Claude, incluido el turno en curso') : t('Tiempo trabajando: suma de los turnos de Claude')}${tm.turnSince ? `\n${t('Turno actual: {d}', { d: fmtDur(S.now - tm.turnSince) })}` : ''}</title>${svgIconText(p.x, dy(3), 'clock', '#8a93a8', t('{d} trabajando', { d: `<tspan fill="#c8ccd6">${fmtDur(tm.workedMs)}</tspan>` }), t('{d} trabajando', { d: fmtDur(tm.workedMs) }), '11.5px', 'font-size="11.5" fill="#8a93a8"')}</g>` : '';
     const run = s?.running || [], cur = run[run.length - 1];
@@ -1638,11 +1652,14 @@ function renderGraph(items) {
     const where = gt ? `«${gtabName(gt)}»` : t('«Todas» (sin pestaña)');
     svg += `<g class="node${isOpen ? ' open' : ''}${ghost ? ' ghost' : ''}${drag?.id === id ? ' dragging' : ''}" data-sid="${esc(id)}">
       <title>${esc(sessionName(id))}${ghost ? `\n${t('Está en {where}: clic para ir a esa pestaña', { where: esc(where) })}` : tab === 'all' && gt ? `\n${t('Pestaña: {name}', { name: esc(gtabName(gt)) })}` : ''}\n${t('Arrastra el nodo para moverlo, o suéltalo sobre una pestaña para llevarlo allí')}${ctx ? `\n${t('Contexto: {used} de {window} tokens ({pct}%) · {model}', { used: ctx.used.toLocaleString(LOCALE), window: ctx.window.toLocaleString(LOCALE), pct: ctx.pct, model: esc(ctx.model) })}` : ''}${s?.cost != null ? `\n${t('Coste acumulado: {cost} $', { cost: s.cost.toFixed(2) })}` : ''}\n${t('{n} mensajes entre sesiones', { n: act[id] || 0 })}</title>
-      ${isOpen ? `<circle class="selring" cx="${p.x}" cy="${p.y}" r="53" fill="none" stroke="${c}" stroke-width="2.5" stroke-opacity=".75"/>` : ''}${gauge}
+      ${px ? `<rect class="hit" x="${p.x - 22 * NODE_G}" y="${p.y - 30 * NODE_G}" width="${44 * NODE_G}" height="${52 * NODE_G}"/>
+      ${isOpen ? selMarkSvg(p.x, p.y - (pct != null ? 27 : 21) * NODE_G, c) : ''}${gauge}
+      ${crabSvg(c, crabKey(s, recvAt[id]), `x="${p.x - 20 * NODE_G}" y="${p.y - 20 * NODE_G}" width="${40 * NODE_G}" height="${40 * NODE_G}" data-cx="${p.x}" data-cy="${p.y + 20 * NODE_G}" data-g="${NODE_G}"`)}`
+      : `${isOpen ? `<circle class="selring" cx="${p.x}" cy="${p.y}" r="53" fill="none" stroke="${c}" stroke-width="2.5" stroke-opacity=".75"/>` : ''}${gauge}
       <circle cx="${p.x}" cy="${p.y}" r="33" fill="${c}" fill-opacity=".08"/>
-      ${crabSvg(c, crabKey(s, recvAt[id]), `x="${p.x - 20}" y="${p.y - 20}" width="40" height="40" data-cx="${p.x}" data-cy="${p.y + 20}"`)}
+      ${crabSvg(c, crabKey(s, recvAt[id]), `x="${p.x - 20}" y="${p.y - 20}" width="40" height="40" data-cx="${p.x}" data-cy="${p.y + 20}"`)}`}
       <text x="${p.x}" y="${dy(0)}" text-anchor="middle" font-size="14" font-weight="600" fill="#e7e9ef">${esc(sessionName(id))}</text>
-      ${ghost ? `<text x="${p.x}" y="${dy(1)}" text-anchor="middle" font-size="11.5" fill="#8a93a8">↗ ${t('en {where}', { where: esc(where) })}</text>` : `${svgStatusLine(p.x, dy(1), status, '', pct != null ? Math.round(pct) + '%' : '', runningAgents(s), ccol)}`}
+      ${ghost ? `<text x="${p.x}" y="${dy(1)}" text-anchor="middle" font-size="11.5" fill="#8a93a8">↗ ${t('en {where}', { where: esc(where) })}</text>` : `${svgStatusLine(p.x, dy(1), status, '', '', runningAgents(s))}`}
       ${ghost ? '' : timeLine}
       ${ghost ? '' : runLine}
     </g>`;
@@ -1652,8 +1669,10 @@ function renderGraph(items) {
   // Solo se reescribe si ha cambiado algo; y al reescribir, el SVG nuevo sigue el reloj de animación del anterior:
   // las animaciones SMIL (anillo que gira, flechas recientes, subagentes) van por un reloj propio de cada <svg>, que
   // empezaría de cero en cada consulta y se verían saltar o pararse.
-  const host = $('graph'), old = host.querySelector(':scope > svg');
-  if (svg !== S._gSvg || !old) {
+  // Con el botón pulsado sobre un nodo (aún sin arrastrar) no se reescribe: el clic se perdería, porque el elemento
+  // pulsado ya no existiría al soltar. Se reescribe en la consulta siguiente.
+  const host = $('graph'), old = host.querySelector(':scope > svg'), hold = S._gdrag && !S._gdrag.moved;
+  if ((svg !== S._gSvg || !old) && !(hold && old)) {
     const t = old?.getCurrentTime?.() || 0;
     host.innerHTML = svg; S._gSvg = svg;
     const nw = host.querySelector(':scope > svg');
@@ -1667,6 +1686,7 @@ function renderGraph(items) {
 // mientras el contenido siga cabiendo, la escala no varíe más de un 8 % y el centro apenas se mueva.
 const GRAPH_MAX_ZOOM = 1.9;
 function fitGraph() {
+  skyFit();
   const sv = $('graph').querySelector('svg'); if (!sv) return;
   // mientras se arrastra un nodo, el encuadre se queda quieto (si no, el nodo huiría del ratón)
   if (S._gdrag?.moved && S._gvb) { sv.setAttribute('viewBox', `${S._gvb.x.toFixed(1)} ${S._gvb.y.toFixed(1)} ${S._gvb.vw.toFixed(1)} ${S._gvb.vh.toFixed(1)}`); return snapCrabs(); }
@@ -1695,13 +1715,218 @@ function fitGraph() {
 const CRAB_NODE_U = 1;
 function snapCrabs() {
   const sv = $('graph').querySelector('svg'), m = sv?.getScreenCTM(); if (!m || !m.a) return;
-  const dpr = window.devicePixelRatio || 1, k = m.a * dpr, u = Math.max(1, Math.round(CRAB_NODE_U * k + 0.25)) / k;  // ante la duda, el más grande
+  const dpr = window.devicePixelRatio || 1, k = m.a * dpr, unit = (g) => Math.max(1, Math.round(g * k + 0.25)) / k;  // ante la duda, el más grande
   const snap = (v, sc, off) => (Math.round((v * sc + off) * dpr) / dpr - off) / sc;
   for (const el of sv.querySelectorAll('svg.crab[data-cx]')) {
-    const w = CRAB_W * u, h = CRAB_H * u;
+    const u = unit(+el.dataset.g || CRAB_NODE_U), w = (+el.dataset.w || CRAB_W) * u, h = (+el.dataset.h || CRAB_H) * u;
     el.setAttribute('x', snap(+el.dataset.cx - w / 2, m.a, m.e).toFixed(3)); el.setAttribute('y', snap(+el.dataset.cy - h, m.d, m.f).toFixed(3));
     el.setAttribute('width', w.toFixed(3)); el.setAttribute('height', h.toFixed(3));
   }
+  // en cada nodo, la barra de vida y la flecha se colocan respecto al tamaño real del muñeco ya cuadrado
+  for (const nd of sv.querySelectorAll('g.node')) {
+    const cr = nd.querySelector(':scope > svg.crab[data-g]'); if (!cr) continue;
+    // la barra y la flecha van sobre el borde de arriba del cuadro del muñeco, siempre a la misma altura: si siguieran
+    // al dibujo de cada animación, subirían y bajarían al cambiar de una a otra
+    const u = unit(+cr.dataset.g), cx = +cr.dataset.cx, bot = +cr.dataset.cy, top = bot - CRAB_H * u;
+    const bar = nd.querySelector(':scope > .life'), mk = nd.querySelector(':scope > .selmk'), hit = nd.querySelector(':scope > rect.hit');
+    // zona de clic: todo el cuadro del muñeco y la barra de vida, no solo sus píxeles pintados
+    if (hit) { const w = CRAB_W * u; hit.setAttribute('x', (cx - w / 2).toFixed(2)); hit.setAttribute('y', (top - 7 * u).toFixed(2)); hit.setAttribute('width', w.toFixed(2)); hit.setAttribute('height', (bot - top + 7 * u).toFixed(2)); }
+    const place = (el, y) => el.setAttribute('transform', `translate(${snap(cx, m.a, m.e).toFixed(3)} ${snap(y, m.d, m.f).toFixed(3)}) scale(${u.toFixed(4)})`);
+    if (bar) place(bar, top - 5 * u);
+    if (mk) place(mk, top - (bar ? 7 : 1) * u);
+  }
+}
+// ---------- mundo nocturno: los muñecos flotan en un cielo estrellado ----------
+// NODE_G: unidades del grafo por píxel del dibujo en los nodos (muñeco, barra de vida y flecha).
+const NODE_G = 1.5;
+function seededRng(str) {
+  let h = 2166136261;
+  for (const ch of String(str)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  h |= 1;
+  return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; };
+}
+// barra de vida de 8 bits: la vida es lo que queda de contexto (100 − % usado), en segmentos
+function ctxBarSvg(cx, y, pct, col) {
+  if (pct == null) return '';
+  const N = 10, SW = 3, GAP = 1, w = N * (SW + GAP) - GAP, x0 = -Math.floor(w / 2), life = 100 - pct, on = Math.ceil(life / 10 - 0.05);
+  let segs = '';
+  for (let i = 0; i < N; i++) segs += `<rect x="${x0 + i * (SW + GAP)}" y="0" width="${SW}" height="3" fill="${i < on ? col : '#2a2552'}"/>`;
+  return `<g class="life" shape-rendering="crispEdges" transform="translate(${cx} ${y}) scale(${NODE_G})"><title>${t('Vida: {life}% (contexto usado: {pct}%)', { life: Math.round(life), pct: Math.round(pct) })}</title><rect x="${x0 - 1}" y="-1" width="${w + 2}" height="5" fill="#07061a"/>${segs}</g>`;
+}
+// sesión abierta: flecha de píxeles que bota encima del muñeco
+function selMarkSvg(cx, y, color) {
+  let d = '';
+  [5, 4, 3, 2, 1].forEach((n, i) => { d += `M${-n} ${i - 5}h${2 * n}v1h-${2 * n}z`; });
+  return `<g class="selmk" transform="translate(${cx} ${y}) scale(${NODE_G})"><g class="selmark" fill="${color}" stroke="#07061a" stroke-width=".6" shape-rendering="crispEdges"><animateTransform attributeName="transform" type="translate" values="0 0;0 -2;0 0" dur="1s" calcMode="discrete" repeatCount="indefinite"/><path d="${d}"/></g></g>`;
+}
+// El cielo: un canvas de baja resolución (un píxel del cielo son SKY_PX px de pantalla, enteros) detrás de #graph.
+// La parte fija (degradado con tramado, luna y montañas) se pinta una vez por tamaño; las estrellas titilan, cruza
+// alguna estrella fugaz y hay luciérnagas sobre las colinas. Con «reducir movimiento» se queda quieto.
+const SKY_PX = 3;
+const SKY = { cv: $('gsky'), w: 0, h: 0, base: null, stars: [], flies: [], shoot: null, nextShoot: 0,
+  still: matchMedia('(prefers-reduced-motion: reduce)').matches };
+const SKY_BANDS = ['#05041a', '#090824', '#0e0c2f', '#14113b', '#1b1646', '#231b51', '#2c205c'];
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+function skyFit() {
+  const g = $('graph'), cv = SKY.cv;
+  if (!cv || !g.classList.contains('show') || !pixelArt()) return;
+  const dpr = window.devicePixelRatio || 1, P = Math.max(1, Math.round(SKY_PX * dpr)) / dpr;
+  const w = Math.ceil(g.offsetWidth / P), h = Math.ceil(g.offsetHeight / P);
+  cv.style.left = g.offsetLeft + 'px'; cv.style.top = g.offsetTop + 'px';
+  cv.style.width = w * P + 'px'; cv.style.height = h * P + 'px';
+  if (w === SKY.w && h === SKY.h || w < 4 || h < 4) return;
+  SKY.w = cv.width = w; SKY.h = cv.height = h;
+  skyBuild(); skyDraw(Date.now());
+}
+function skyBuild() {
+  const { w, h } = SKY, R = seededRng('clawgraph-noche'), img = new ImageData(w, h), px = img.data;
+  const bands = SKY_BANDS.map(hexRgb), N = bands.length - 1;
+  const put = (x, y, c) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const i = (y * w + x) * 4; px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255; };
+  const get = (x, y) => { const i = (y * w + x) * 4; return [px[i], px[i + 1], px[i + 2]]; };
+  for (let y = 0; y < h; y++) {
+    const v = Math.pow(y / (h - 1), 1.3) * N;
+    for (let x = 0; x < w; x++) {
+      const i = Math.floor(v), f = v - i;
+      put(x, y, bands[Math.min(N, f * 16 > BAYER4[(y & 3) * 4 + (x & 3)] ? i + 1 : i)]);
+    }
+  }
+  // luna con halo tramado
+  const mx = Math.round(w * 0.82), my = Math.round(h * 0.17), r = Math.max(5, Math.round(Math.min(w, h) * 0.045));
+  const halo = hexRgb('#4a4488'), lit = hexRgb('#f4eed2'), shade = hexRgb('#d6cca6'), crater = hexRgb('#cbbf95');
+  const craters = Array.from({ length: 4 }, () => [mx + (R() - 0.6) * r, my + (R() - 0.5) * r, Math.max(1, r * (0.12 + R() * 0.15))]);
+  for (let y = my - r * 3; y <= my + r * 3; y++) for (let x = mx - r * 3; x <= mx + r * 3; x++) {
+    if (x < 0 || y < 0 || x >= w || y >= h) continue;
+    const d = Math.hypot(x - mx, y - my);
+    if (d <= r) {
+      let c = Math.hypot(x - mx + r * 0.35, y - my + r * 0.35) > r * 1.1 ? shade : lit;
+      if (craters.some(([a, b, cr]) => Math.hypot(x - a, y - b) <= cr)) c = crater;
+      put(x, y, c);
+    } else if (d < r * 3) {
+      const k = (1 - (d - r) / (r * 2)) * 10;
+      if (k > BAYER4[(y & 3) * 4 + (x & 3)]) { const b = get(x, y); put(x, y, b.map((v, j) => Math.round(v + (halo[j] - v) * 0.35))); }
+    }
+  }
+  // montañas lejanas (con el borde iluminado por la luna) y colinas cercanas con pinos
+  const far = hexRgb('#1d1846'), rim = hexRgb('#322a68'), near = hexRgb('#0f0c28'), tree = hexRgb('#0a0820');
+  const ph = R() * 100, farY = [], nearY = [];
+  for (let x = 0; x < w; x++) {
+    farY[x] = Math.round(h - h * (0.2 + 0.05 * Math.sin(x * 0.013 + ph) + 0.035 * Math.sin(x * 0.041 + ph * 2) + 0.015 * Math.sin(x * 0.11 + ph * 3)));
+    nearY[x] = Math.round(h - h * (0.09 + 0.025 * Math.sin(x * 0.021 + ph * 4) + 0.015 * Math.sin(x * 0.067 + ph * 5)));
+    for (let y = farY[x]; y < h; y++) put(x, y, y === farY[x] ? rim : far);
+    for (let y = nearY[x]; y < h; y++) put(x, y, near);
+  }
+  // casita en el bosque de las colinas: ventanas encendidas y chimenea (el humo sale en skyDraw)
+  const hx = Math.round(w * (R() < 0.5 ? 0.03 + R() * 0.05 : 0.92 + R() * 0.05)), hb = Math.max(...nearY.slice(Math.max(0, hx - 8), hx + 9)) + 2;
+  const cabinGlow = hexRgb('#ffcf7a');
+  for (let y = hb - 14; y <= hb + 4; y++) for (let x = hx - 16; x <= hx + 16; x++) {
+    const e = Math.hypot((x - hx) / 16, (y - hb + 4) / 9);
+    if (e < 1 && x >= 0 && x < w && y < h && (1 - e) * 12 > BAYER4[(y & 3) * 4 + (x & 3)]) { const b = get(x, y); put(x, y, b.map((v, j) => Math.round(v + (cabinGlow[j] - v) * 0.12))); }
+  }
+  for (let y = hb - 8; y <= hb; y++) for (let x = hx - 7; x <= hx + 7; x++) put(x, y, y === hb - 8 ? hexRgb('#0c0920') : hexRgb(x < hx - 5 ? '#241d44' : '#1a1434'));
+  for (let k = 0; k <= 7; k++) for (let x = hx - 9 + k; x <= hx + 9 - k; x++) put(x, hb - 9 - k, hexRgb(x <= hx - 8 + k ? '#3a3270' : '#120e26'));
+  for (let y = hb - 17; y <= hb - 12; y++) { put(hx + 4, y, hexRgb('#1a1434')); put(hx + 5, y, hexRgb('#120e26')); }
+  put(hx + 3, hb - 17, hexRgb('#0c0920')); put(hx + 6, hb - 17, hexRgb('#0c0920'));
+  const winLit = hexRgb('#ffd27a'), winFrame = hexRgb('#6a4a28');
+  for (const wx of [hx - 5, hx + 3]) for (let y = hb - 6; y <= hb - 4; y++) for (let x = wx; x <= wx + 2; x++) put(x, y, x === wx + 1 || y === hb - 5 ? winFrame : winLit);
+  for (let y = hb - 4; y <= hb; y++) { put(hx - 1, y, hexRgb('#3a2814')); put(hx, y, hexRgb('#4a3418')); }
+  put(hx, hb - 2, winLit);
+  SKY.smoke = [hx + 4.5, hb - 18]; SKY.cabin = [hx - 10, hb - 18, hx + 10, hb + 1];  // recuadro de clic (huevo de pascua)
+  for (let x = 2 + Math.floor(R() * 8); x < w; x += 4 + Math.floor(R() * 14)) {
+    if (Math.abs(x - hx) < 11) continue;
+    const th = 5 + Math.floor(R() * 8), by = nearY[x] + 1;
+    for (let k = 0; k < th; k++) { const hw = Math.floor((th - k) * 0.45 * (k % 3 === 0 ? 0.8 : 1)); for (let dx = -hw; dx <= hw; dx++) put(x + dx, by - k, tree); }
+    put(x, by - th, tree);
+  }
+  const base = document.createElement('canvas'); base.width = w; base.height = h;
+  base.getContext('2d').putImageData(img, 0, 0); SKY.base = base;
+  // nubes: unos cuantos montones de píxeles, con el borde de arriba iluminado por la luna, que cruzan de lado a lado
+  SKY.clouds = Array.from({ length: Math.max(2, Math.round(w / 220)) }, (_, i) => {
+    const cw = 36 + Math.floor(R() * 30), ch = 18 + Math.floor(R() * 6), cv2 = document.createElement('canvas');
+    cv2.width = cw; cv2.height = ch;
+    const im = new ImageData(cw, ch), d = im.data, puffs = [];
+    // bocanadas que se solapan sobre una base plana: la del medio, la más alta
+    const n = 3 + Math.floor(R() * 3), base = ch - 2, x0 = ch * 0.35, x1 = cw - ch * 0.35;
+    for (let k = 0; k < n; k++) { const f = k / (n - 1), r = ch * (0.2 + 0.22 * Math.sin(Math.PI * f) + R() * 0.05); puffs.push([x0 + (x1 - x0) * f, base - r * 0.9, r]); }
+    const inC = (x, y) => y <= base && y >= 0 && ((y >= base - ch * 0.2 && x + 0.5 >= x0 && x + 0.5 <= x1) || puffs.some(([px2, py2, r]) => Math.hypot((x + 0.5 - px2) * 0.85, y + 0.5 - py2) <= r));
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      if (!inC(x, y)) continue;
+      const c = hexRgb(!inC(x, y - 1) ? '#5a5498' : !inC(x, y - 2) ? '#3c3676' : !inC(x, y + 2) ? '#1c1840' : '#2a2556'), j = (y * cw + x) * 4;
+      d[j] = c[0]; d[j + 1] = c[1]; d[j + 2] = c[2]; d[j + 3] = 230;
+    }
+    cv2.getContext('2d').putImageData(im, 0, 0);
+    return { cv: cv2, y: Math.round(h * (0.06 + R() * 0.38)), sp: 0.0006 + R() * 0.0008, off: R() * (w + cw) };
+  });
+  // estrellas: solo en el cielo, fuera del halo de la luna
+  const n = Math.round(w * h / 160), cols = ['#ffffff', '#cfe0ff', '#fff1c4', '#e6d9ff'];
+  SKY.stars = [];
+  for (let i = 0; i < n; i++) {
+    const x = Math.floor(R() * w), y = Math.floor(R() * h);
+    if (y >= farY[x] - 3 || Math.hypot(x - mx, y - my) < r * 3) continue;
+    const big = R() < 0.06;
+    SKY.stars.push({ x, y, b: 0.25 + R() * 0.75, sp: 0.0006 + R() * 0.0025, ph: R() * 7, tw: R() < 0.6, big, c: cols[Math.floor(R() * cols.length)] });
+  }
+  SKY.flies = Array.from({ length: Math.max(3, Math.round(w / 90)) }, () => ({ x: R() * w, y: h - h * (0.03 + R() * 0.12), ph: R() * 7, sp: 0.0004 + R() * 0.0008 }));
+}
+function skyDraw(now) {
+  const { cv, w, h, base } = SKY; if (!base) return;
+  const c = cv.getContext('2d'), still = SKY.still;
+  c.drawImage(base, 0, 0);
+  for (const s of SKY.stars) {
+    const v = s.tw && !still ? s.b + Math.sin(now * s.sp + s.ph) * 0.45 : s.b;
+    if (v < 0.12) continue;
+    c.fillStyle = v > 0.7 ? s.c : v > 0.35 ? '#9aa3d6' : '#4c4f86';
+    c.fillRect(s.x, s.y, 1, 1);
+    if (s.big && v > 0.55) { c.fillStyle = '#7b83c4'; c.fillRect(s.x - 1, s.y, 1, 1); c.fillRect(s.x + 1, s.y, 1, 1); c.fillRect(s.x, s.y - 1, 1, 1); c.fillRect(s.x, s.y + 1, 1, 1); }
+  }
+  for (const cl of SKY.clouds || []) {
+    const span = w + cl.cv.width, x = Math.round(((still ? 0 : now * cl.sp) + cl.off) % span) - cl.cv.width;
+    c.drawImage(cl.cv, x, cl.y);
+  }
+  if (still) return;
+  // humo de la chimenea de la casita: bocanadas que suben, se ensanchan y se apagan
+  if (SKY.smoke) for (let i = 0; i < 5; i++) {
+    const t = (now / 2600 + i / 5) % 1, r = 1 + Math.round(t * 2);
+    c.fillStyle = t < 0.4 ? '#6a6a86' : t < 0.75 ? '#4a4a68' : '#32304e';
+    c.fillRect(Math.round(SKY.smoke[0] + Math.sin(t * 5) * 2 + t * 5 - r / 2), Math.round(SKY.smoke[1] - t * 22), r + 1, r);
+  }
+  // huevo de pascua: tras un clic en la casita, la chimenea echa una humareda unos segundos. Arranca poco a poco (la
+  // columna crece desde la chimenea y cada vez sale más) y se apaga poco a poco
+  const burst = SKY.smoke && SKY.puffUntil ? SKY.puffUntil - now : 0, age = now - (SKY.puffStart || 0);
+  if (burst > 0) for (let i = 0, n = Math.ceil(16 * Math.min(1, age / 1800, burst / 1500)); i < n; i++) {
+    const t = (now / 1400 + i / 16) % 1, r = 2 + Math.round(t * 4), sw = Math.sin(t * 7 + i) * (2 + t * 4);
+    if (t * 1400 > age) continue;  // esa bocanada aún no ha tenido tiempo de subir tan alto
+    c.fillStyle = t < 0.3 ? '#8a8aa6' : t < 0.65 ? '#5e5e7c' : '#3a3858';
+    c.fillRect(Math.round(SKY.smoke[0] + sw + t * 9 - r / 2), Math.round(SKY.smoke[1] - 2 - t * 40), r + 1, r);
+  }
+  for (const f of SKY.flies) {
+    const x = Math.round(f.x + Math.sin(now * f.sp + f.ph) * 14), y = Math.round(f.y + Math.sin(now * f.sp * 1.7 + f.ph) * 4);
+    const on = Math.sin(now * 0.002 + f.ph * 3);
+    if (on > 0.2) { c.fillStyle = on > 0.7 ? '#e9ff8a' : '#8fae4a'; c.fillRect(((x % w) + w) % w, y, 1, 1); }
+  }
+  // estrella fugaz de vez en cuando
+  if (!SKY.shoot && now > SKY.nextShoot) {
+    if (SKY.nextShoot) SKY.shoot = { x: w * (0.3 + Math.random() * 0.7), y: h * Math.random() * 0.35, t0: now, len: 9 + Math.random() * 6 };
+    SKY.nextShoot = now + 7000 + Math.random() * 14000;
+  }
+  if (SKY.shoot) {
+    const s = SKY.shoot, k = (now - s.t0) / 900;
+    if (k > 1) SKY.shoot = null;
+    else {
+      const hx = s.x - k * w * 0.18, hy = s.y + k * w * 0.09;
+      for (let i = 0; i < s.len; i++) {
+        c.fillStyle = i === 0 ? '#ffffff' : i < 4 ? '#c9d4ff' : '#5d64a8';
+        c.fillRect(Math.round(hx + i * 2), Math.round(hy - i), 1, 1);
+      }
+    }
+  }
+}
+setInterval(() => { if (!document.hidden && S.view === 'graph' && !SKY.still && pixelArt()) skyDraw(Date.now()); }, 80);
+// ¿el clic (en un hueco del grafo, que está encima del cielo) cae sobre la casita de las colinas?
+function skyCabinHit(e) {
+  if (!pixelArt() || !SKY.cabin || !SKY.w) return false;
+  const r = SKY.cv.getBoundingClientRect(), k = r.width / SKY.w, x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, [x0, y0, x1, y1] = SKY.cabin;
+  return x >= x0 && x <= x1 && y >= y0 && y <= y1;
 }
 // En HTML (pestañas, botón «Grafo»): un número entero de píxeles de pantalla por píxel del dibujo (--crab-u).
 function crabUnit() { const d = window.devicePixelRatio || 1; document.documentElement.style.setProperty('--crab-u', Math.max(1, Math.round(d * 0.8)) / d + 'px'); }
@@ -1841,6 +2066,7 @@ const CRAB_ACTIONS = {
   subwait: '189 espera a sus subagentes', send: '162 escribe a otra sesión', recv: '329 recibe un mensaje', plan: '200 planifica',
   skill: '293 carga una skill', bgwait: '201 espera algo en segundo plano', done: '062 termina el turno (momento)',
   error: '107 error de una herramienta (momento)', merged: '219 PR mergeada desde el visor (momento)',
+  focus: '020 libre y con su panel abierto (atento)',
 };
 const CRAB_W = 40, CRAB_H = 40, CRAB_MOMENT_MS = 4000;
 let CRAB = null;  // {anims: {acción: {n, name, pal, frames: [[filas, ms]]}}} cuando llega clawd.json
@@ -1937,6 +2163,8 @@ function crabKey(s, recvAt) {
     else if (s.textAt && s.textAt >= (s.statusSince || 0) && now - s.textAt < 5000) out.key = 'write';
     else out.key = 'think';
   } else if (runningAgents(s)) out.key = 'subwait';
+  // libre y con su panel abierto: atento, esperando lo que le escribas
+  if (out.key === 'idle' && convShown() && S.convSid === s.id) out.key = 'focus';
   // momentos, del más reciente
   const moms = [['error', s.toolErrAt], ['merged', S.mergedAt?.[s.id]], ['recv', recvAt],
     ['done', st === 'idle' ? s.statusSince : 0]].filter(([, t]) => t && now - t < CRAB_MOMENT_MS).sort((a, b) => b[1] - a[1]);
@@ -2061,7 +2289,7 @@ $('graph').addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || e.target.closest('.agent')) return;
   const nd = e.target.closest('.node'), p = nd && S._gpos[nd.dataset.sid], q = p && svgPt(e); if (!q) return;
   e.preventDefault();
-  S._gdrag = { id: nd.dataset.sid, tab: curGtab(), sx: e.clientX, sy: e.clientY, ox: p.x - q.x, oy: p.y - q.y, x: p.x, y: p.y, moved: false };
+  S._gdrag = { id: nd.dataset.sid, ghost: nd.classList.contains('ghost'), tab: curGtab(), sx: e.clientX, sy: e.clientY, ox: p.x - q.x, oy: p.y - q.y, x: p.x, y: p.y, moved: false };
 });
 document.addEventListener('pointermove', (e) => {
   const d = S._gdrag; if (!d) return;
@@ -2081,7 +2309,12 @@ function gtEndDrag() {
 document.addEventListener('pointerup', (e) => {
   const d = S._gdrag; if (!d) return;
   gtEndDrag();
-  if (!d.moved) return;  // era un clic: lo atiende el onclick del grafo
+  // Era un clic: se atiende aquí y no en el onclick del grafo, que el navegador no da si el elemento pulsado se ha
+  // repintado entre pulsar y soltar.
+  if (!d.moved) {
+    S._gTap = Date.now();
+    return d.ghost ? setGtab(gtabOf(d.id) || 'all') : openConv(d.id, true);  // segundo clic en la misma sesión: cierra el panel
+  }
   S._gNoClick = Date.now();
   const tgt = gtDropTarget(e, d);
   if (tgt) { renderGraph(graphItems(ALL)); return gtAssign(d.id, tgt.dataset.gtab === 'all' ? null : tgt.dataset.gtab); }
@@ -2143,12 +2376,12 @@ function svgStatusLine(cx, y, status, label, rest, ag, restColor) {
   // sin etiqueta (el grafo ya no la pinta: el muñeco dice el estado) no hay píldora, solo lo que sigue
   const GAP = label ? 5 : 0, pw = label ? textW(dot + up, '600 10.5px') + 0.4 * (dot + up).length + 14 : 0, tw = rest ? GAP + textW(rest, '11.5px') : 0;
   // subagentes trabajando: « · » + engranaje + número, detrás del resto
-  const agSep = ag ? textW(' · ', '11.5px') : 0, agW = ag ? agSep + 10 + 2 + textW(String(ag), '11.5px') : 0;
+  const agSep = ag && (rest || label) ? textW(' · ', '11.5px') : 0, agW = ag ? agSep + 10 + 2 + textW(String(ag), '11.5px') : 0;
   const x0 = cx - (pw + tw + agW) / 2, xa = x0 + pw + tw;
   const blink = status === 'waiting' ? '<animate attributeName="opacity" values="1;.45;1" dur="1.4s" repeatCount="indefinite"/>' : '';
   const dotEl = dot ? `<tspan>●<animate attributeName="opacity" values="1;.25;1" dur="1.2s" repeatCount="indefinite"/></tspan> ` : '';
   return `${label ? `<g class="stpill">${blink}<rect x="${x0.toFixed(1)}" y="${(y - 12).toFixed(1)}" width="${pw.toFixed(1)}" height="16" rx="8" fill="${bg}"/>
-    <text x="${(x0 + pw / 2).toFixed(1)}" y="${(y - 0.5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" letter-spacing=".4" fill="${fg}">${dotEl}${esc(up)}</text></g>` : ''}${rest ? `<text x="${(x0 + pw + GAP).toFixed(1)}" y="${y}" font-size="11.5"${restColor ? ' font-weight="700"' : ''} fill="${restColor || '#8a93a8'}"><title>${t('Contexto usado')}</title>${esc(rest)}</text>` : ''}${ag ? `<g><title>${t('Subagentes trabajando ahora')}</title><text x="${(xa + agSep / 2).toFixed(1)}" y="${y}" text-anchor="middle" font-size="11.5" fill="#8a93a8">·</text>${piSvg('gear', xa + agSep, y - 9, 10, '#e5c07b')}<text x="${(xa + agSep + 12).toFixed(1)}" y="${y}" font-size="11.5" fill="#e5c07b">${ag}</text></g>` : ''}`;
+    <text x="${(x0 + pw / 2).toFixed(1)}" y="${(y - 0.5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" letter-spacing=".4" fill="${fg}">${dotEl}${esc(up)}</text></g>` : ''}${rest ? `<text x="${(x0 + pw + GAP).toFixed(1)}" y="${y}" font-size="11.5"${restColor ? ' font-weight="700"' : ''} fill="${restColor || '#8a93a8'}"><title>${t('Contexto usado')}</title>${esc(rest)}</text>` : ''}${ag ? `<g><title>${t('Subagentes trabajando ahora')}</title>${agSep ? `<text x="${(xa + agSep / 2).toFixed(1)}" y="${y}" text-anchor="middle" font-size="11.5" fill="#8a93a8">·</text>` : ''}${piSvg('gear', xa + agSep, y - 9, 10, '#e5c07b')}<text x="${(xa + agSep + 12).toFixed(1)}" y="${y}" font-size="11.5" fill="#e5c07b">${ag}</text></g>` : ''}`;
 }
 function agentsSvg(s, p, side) {
   const ags = s?.agents || [];
@@ -2157,7 +2390,7 @@ function agentsSvg(s, p, side) {
   // cada agente ocupa una fila; si está ejecutando algo, una segunda línea con el comando
   const hs = ags.map(a => (a.state === 'running' && a.current ? 40 : 25));
   const total = hs.reduce((x, y) => x + y, 0) - hs[hs.length - 1];
-  const x0 = p.x + side * 60;
+  const x0 = p.x + side * (pixelArt() ? 44 * NODE_G : 60);
   let yAcc = p.y - total / 2;
   let out = `<g class="agents">`;
   ags.forEach((a, i) => {
@@ -2553,7 +2786,8 @@ function llmBadge(s) {
   if (!l) return `<span class="llm none" title="${t('Aún no ha hecho ninguna petición')}">${t('modelo —')}</span>`;
   const e = l.effort ? (EFFORT_NAME[l.effort] ? t(EFFORT_NAME[l.effort]) : l.effort) : null;
   const name = String(l.label || l.model || '?').replace(/\s*\(default\)$/i, '');
-  const c = s.context, win = c?.window ? ' · ' + t('<b>{n}</b> de contexto', { n: c.window % 1e6 ? fmtTok(c.window) : c.window / 1e6 + 'M' }) : '';
+  // contexto: usados de la ventana (p. ej. «340k de 1M (34%)»), con el % en el color de su nivel
+  const c = s.context, win = c?.window ? ' · ' + t('<b>{used}</b> de {window} ({pct})', { used: fmtTok(c.used), window: c.window % 1e6 ? fmtTok(c.window) : c.window / 1e6 + 'M', pct: `<b style="color:${ctxColor(c.pct)}">${Math.round(c.pct)}%</b>` }) : '';
   const tip = t('Modelo y esfuerzo de su última petición a Claude (se cambian con /model y /effort)')
     + (c?.window ? '\n' + t('Límite de contexto: {total} tokens (usados {usados}, {pct}%). Se deduce del modelo; con --context-window se fija a mano', { total: c.window.toLocaleString(LOCALE), usados: c.used.toLocaleString(LOCALE), pct: Math.round(c.pct) }) : '');
   return `<span class="llm" title="${esc(tip)}"><b>${esc(name)}</b>${e ? ` · <b class="eff ${esc(l.effort)}">${esc(e)}</b>` : ''}${win}</span>`;
@@ -3921,6 +4155,15 @@ function applyVariant(theme) {
   if (!vs.some(x => x.id === v)) v = 'base';
   if (v === 'base') delete document.documentElement.dataset.variant; else document.documentElement.dataset.variant = v;
 }
+// Pixel art (Ajustes › Tema): muñecos flotando en un cielo nocturno de píxeles, con barra de vida. Sin él, el grafo de
+// siempre: cada sesión en un círculo con el arco de contexto. Clase .nopixel en <html> (la pone el <script> de <head>).
+function pixelArt() { return !document.documentElement.classList.contains('nopixel'); }
+function setPixelArt(on) {
+  document.documentElement.classList.toggle('nopixel', !on);
+  try { localStorage.setItem('cg.pixel', on ? '1' : '0'); } catch {}
+  S._gSvg = null; S._gvb = null; SKY.sig = ''; SKY.w = 0;
+  render();
+}
 function setVariant(id) {
   try { localStorage.setItem('cg.variant.' + curTheme(), id); } catch {}
   S.lookDirty = true;
@@ -3955,7 +4198,10 @@ function setThemeBody() {
       <div class="thd">${esc(t.desc)}</div></button>`).join('')}</div>
     ${vars.length ? `<div class="setsec">${t('Variante')}</div>
     <div class="varopts">${vars.map(v => `<button class="varopt${v.id === curV ? ' on' : ''}" data-variant-id="${v.id}" title="${esc(v.name)}">
-      <span class="sw">${v.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${esc(v.name)}</button>`).join('')}</div>` : ''}`;
+      <span class="sw">${v.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${esc(v.name)}</button>`).join('')}</div>` : ''}
+    <div class="setsec">${t('Grafo')}</div>
+    <label class="chk"><input type="checkbox" id="setPixel" ${pixelArt() ? 'checked' : ''}> ${t('Pixel art')}</label>
+    <div class="hint">${t('Las sesiones flotan en un cielo nocturno de píxeles, con una barra de vida que baja según se llena el contexto. Sin marcar, cada sesión va en un círculo con el arco de contexto.')}</div>`;
 }
 function setLangBody() {
   const cur = LANG;
@@ -3986,6 +4232,7 @@ function openSettings(sec) {
   m.querySelectorAll('[data-set-sec]').forEach(b => b.onclick = () => openSettings(b.dataset.setSec));
   m.querySelectorAll('[data-theme-id]').forEach(b => b.onclick = () => { setTheme(b.dataset.themeId); openSettings(); });
   m.querySelectorAll('[data-variant-id]').forEach(b => b.onclick = () => { setVariant(b.dataset.variantId); openSettings(); });
+  const px = m.querySelector('#setPixel'); if (px) px.onchange = () => setPixelArt(px.checked);
   m.querySelectorAll('[data-lang-id]').forEach(b => b.onclick = () => {
     if (b.dataset.langId === LANG) return;
     try { localStorage.setItem('cg.lang', b.dataset.langId); localStorage.setItem('cg.setsec', 'idioma'); } catch {}
@@ -4955,13 +5202,18 @@ $('sessions').ondblclick = (e) => {
 };
 $('graph').onclick = (e) => {
   if (Date.now() - (S._gNoClick || 0) < 400) return;  // acaba de soltar un nodo arrastrado
+  if (Date.now() - (S._gTap || 0) < 600 && e.target.closest('.node')) return;  // ya lo atendió el pointerup
   const gh = e.target.closest('.node.ghost');
   if (gh) return setGtab(gtabOf(gh.dataset.sid) || 'all');
   const ag = e.target.closest('.agent');
   if (ag) return openAgent(ag.dataset.sid, ag.dataset.key, ag.dataset.aid);
   const nd = e.target.closest('.node');
   if (nd) return openConv(nd.dataset.sid, true);  // segundo clic en la misma sesión: cierra el panel
-  const ed = e.target.closest('.edge'); if (!ed) return;
+  const ed = e.target.closest('.edge');
+  if (!ed) {
+    if (skyCabinHit(e)) { const now = Date.now(); if (!(SKY.puffUntil > now)) SKY.puffStart = now; SKY.puffUntil = now + 5500; }
+    return;
+  }
   openChat(ed.dataset.a, ed.dataset.b);  // clic en una flecha: la conversación entre esas dos sesiones
 };
 setInterval(() => { S.now = Date.now(); }, 15000);
