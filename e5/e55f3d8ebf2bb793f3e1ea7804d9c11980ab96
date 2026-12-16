@@ -1,0 +1,23 @@
+README.es.md
+  s_dd7538e0730ed3::t_3cab4dac064c9b 174
+index.html
+  s_dd7538e0730ed3::t_92b330d58c393e 3432-3436,3442-3445,3652-3653
+server.py
+  s_dd7538e0730ed3::t_89c8b6d9a054cd 1279-1282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e5e55f3d8ebf2bb793f3e1ea7804d9c11980ab96",
+  "prompts": {},
+  "sessions": {
+    "s_dd7538e0730ed3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6970c6dd-8a22-479d-bef4-599bd4e923c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Alberto Buján <71450050+AlbertoBujan@users.noreply.github.com>"
+    }
+  }
+}
