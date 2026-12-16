@@ -19,6 +19,7 @@ import glob
 import html
 import json
 import os
+import random
 import re
 import sys
 import threading
@@ -980,6 +981,83 @@ def git_changes(cwd):
     return c
 
 
+GIT_SAFE = ["git", "--no-optional-locks", "-c", "core.fsmonitor=false"]
+CHANGES_MAX = 2000         # ficheros como mucho en la lista de cambios
+CHANGES_COUNT_MAX = 1 << 20  # los nuevos (sin seguimiento) se cuentan las líneas si no pasan de 1 MB
+
+
+def git_files(cwd):
+    """Los ficheros cambiados sin commitear de la carpeta, para el modal del contador: [{path, orig, kind, staged,
+    add, del}] con kind = modified | added | deleted | renamed | conflict y las líneas (+/−; None si es binario o
+    no se ha podido contar). Igual que git_changes, más un git diff --numstat contra HEAD (sin diff ni textconv
+    externos: la configuración del repo no puede hacer que el visor ejecute nada)."""
+    r = run(GIT_SAFE + ["-C", cwd, "status", "--porcelain=v1", "-z", "-uall"], timeout=30)
+    if r.returncode != 0:
+        return None
+    files, parts, i = [], r.stdout.decode("utf-8", "replace").split("\0"), 0
+    while i < len(parts):
+        e = parts[i]
+        i += 1
+        if len(e) < 4:
+            continue
+        x, y, path, orig = e[0], e[1], e[3:], None
+        if x in "RC":
+            orig = parts[i] if i < len(parts) else None
+            i += 1
+        if x == "U" or y == "U" or (x == y and x in "AD"):
+            kind = "conflict"
+        elif x == "?" or x == "A":
+            kind = "added"
+        elif "D" in (x, y):
+            kind = "deleted"
+        elif x in "RC":
+            kind = "renamed"
+        else:
+            kind = "modified"
+        files.append({"path": path, "orig": orig, "kind": kind, "staged": x not in " ?", "untracked": x == "?",
+                      "add": None, "del": None})
+    truncated = len(files) > CHANGES_MAX
+    files = files[:CHANGES_MAX]
+    stats = {}
+    try:  # sin HEAD (repo recién creado) falla: se quedan sin líneas
+        r = run(GIT_SAFE + ["-C", cwd, "diff", "HEAD", "--numstat", "-z", "--no-ext-diff", "--no-textconv", "--no-color"], timeout=30)
+        if r.returncode == 0:
+            parts, i = r.stdout.decode("utf-8", "replace").split("\0"), 0
+            while i < len(parts):
+                f = parts[i].split("\t")
+                i += 1
+                if len(f) < 3:
+                    continue
+                a, d, path = f[0], f[1], f[2]
+                if not path:  # renombrado: detrás van el origen y el destino
+                    path = parts[i + 1] if i + 1 < len(parts) else ""
+                    i += 2
+                stats[path] = (None if a == "-" else int(a), None if d == "-" else int(d))
+    except Exception:
+        pass
+    root = cwd
+    try:
+        r = run(GIT_SAFE + ["-C", cwd, "rev-parse", "--show-toplevel"], timeout=10)
+        if r.returncode == 0:
+            root = r.stdout.decode("utf-8", "replace").strip() or cwd
+    except Exception:
+        pass
+    for f in files:
+        if f["path"] in stats:
+            f["add"], f["del"] = stats[f["path"]]
+        elif f["untracked"]:  # nuevo sin seguimiento: sus líneas, si es texto y no muy grande
+            try:
+                full = os.path.join(root, f["path"])
+                if os.path.isfile(full) and not os.path.islink(full) and os.path.getsize(full) <= CHANGES_COUNT_MAX:
+                    with open(full, "rb") as fh:
+                        data = fh.read()
+                    if b"\0" not in data:
+                        f["add"], f["del"] = data.count(b"\n") + (1 if data and not data.endswith(b"\n") else 0), 0
+            except OSError:
+                pass
+    return {"files": files, "truncated": truncated}
+
+
 def tmux_cmd(sock, *args):
     base = ["tmux"] + (["-L", sock] if sock else [])
     return base + list(args)
@@ -1735,6 +1813,21 @@ class Store:
         return open_terminal(path)
 
     # ---- comandos «/» para autocompletar en la caja de envío ----------------------------
+    def changes(self, sid):
+        """Los ficheros cambiados sin commitear de la carpeta de una sesión abierta (ver git_files). La carpeta es la
+        del servidor, nunca una ruta del cliente."""
+        s = self.sessions.get(sid) if UUID_RE.match(sid or "") else None
+        cwd = s and (s.get("curCwd") or s.get("cwd"))
+        if not cwd or not os.path.isdir(cwd):
+            return {"ok": False, "error": "Sesión no encontrada."}
+        try:
+            res = git_files(cwd)
+        except Exception as e:
+            return {"ok": False, "error": f"No se ha podido leer el estado de git: {e}"}
+        if res is None:
+            return {"ok": False, "error": "La carpeta de la sesión no es un repositorio git."}
+        return {"ok": True, "cwd": cwd, "branch": s.get("branch"), **res}
+
     def commands(self, sid):
         """Lista de comandos de la sesión (los de su carpeta: integrados, skills, plugins y .claude/commands)."""
         s = self.sessions.get(sid) if UUID_RE.match(sid or "") else None
@@ -3178,6 +3271,26 @@ def set_alias(sid, name):
 IMAGE_MAX = 10 * 1024 * 1024
 IMAGE_KEEP_DAYS = 30
 IMAGE_NAME_RE = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{6}\.(png|jpg|gif|webp)$")
+# animaciones de la pantalla de carga (Clawd 400, CC BY 4.0): una por línea, con su número en "n"; se lee una vez
+BOOT_ANIMS = None
+
+
+def boot_anim(want=""):
+    """Una animación de clawd-carga.jsonl como JSON para incrustar en un <script>: la número `want` si existe (la que
+    ya mostraba la página de carga del lanzador), si no una al azar. "null" si falta el fichero."""
+    global BOOT_ANIMS
+    if BOOT_ANIMS is None:
+        try:
+            with open(os.path.join(HERE, "clawd-carga.jsonl"), "rb") as f:
+                BOOT_ANIMS = [l.strip() for l in f if l.strip()]
+        except OSError:
+            BOOT_ANIMS = []
+    if not BOOT_ANIMS:
+        return b"null"
+    line = next((l for l in BOOT_ANIMS if re.fullmatch(r"\d{3}", want) and l.startswith(b'{"n":"%s"' % want.encode())), None)
+    return (line or random.choice(BOOT_ANIMS)).replace(b"</", b"<\\/")
+
+
 FONT_FILES = ("/fuentes/VT323-Regular.ttf", "/fuentes/PressStart2P-Regular.ttf")  # lista cerrada: nada de rutas del cliente
 IMAGE_MIME = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
 
@@ -3323,6 +3436,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, TEAM.get())
         if u.path == "/api/commands":
             return self.send_json(200, STORE.commands((q.get("sid") or [""])[0]))
+        if u.path == "/api/changes":  # ficheros cambiados sin commitear de una sesión (el modal del contador)
+            res = STORE.changes((q.get("sid") or [""])[0])
+            return self.send_json(200 if res.get("ok") else 404, res)
         if u.path == "/api/launchables":
             return self.send_json(200, {"dirs": STORE.launchables()})
         if u.path == "/api/agent":
@@ -3357,6 +3473,8 @@ class Handler(BaseHTTPRequestHandler):
         if u.path in ("/", "/index.html"):
             with open(os.path.join(HERE, "index.html"), "rb") as f:
                 html = f.read().replace(b"__CG_TOKEN__", TOKEN.encode())
+            want = (parse_qs(u.query).get("anim") or [""])[0]
+            html = html.replace(b"/*__CG_BOOT_ANIM__*/null", boot_anim(want), 1)
             return self.send_bytes(200, html, "text/html; charset=utf-8")
         self.send_bytes(404, b"not found", "text/plain")
 

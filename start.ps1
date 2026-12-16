@@ -1,7 +1,8 @@
 ﻿# ClawGraph: arranca el visor (en WSL, en segundo plano) y lo abre en su propia ventana.
 #
-#   .\start.ps1                  arranca si hace falta y abre ClawGraph en su propia ventana
-#                                (Chrome o Edge en modo app: sin pestañas ni barra de direcciones)
+#   .\start.ps1                  arranca si hace falta y abre ClawGraph en su propia ventana (ventana.cs, con
+#                                WebView2; si no se puede, Chrome o Edge en modo app)
+#   .\start.ps1 -Chrome          en una ventana de Chrome o Edge en modo app, no en la propia
 #   .\start.ps1 -Pestana         lo abre en una pestaña del navegador predeterminado
 #   .\start.ps1 -Stop            para el visor
 #   .\start.ps1 -Status          dice si está en marcha
@@ -12,7 +13,7 @@
 #   .\start.ps1 -Oculto          sin consola (así lo lanzan ClawGraph.cmd y los accesos directos): los errores
 #                                salen en una ventana de aviso
 #
-# La ventana del navegador queda invisible hasta que la página ha pintado su pantalla de carga (su título pasa de
+# Con Chrome o Edge, la ventana del navegador queda invisible hasta que la página ha pintado su pantalla de carga (su título pasa de
 # «ClawGraph…» a «ClawGraph»): así no se ve el gris del navegador arrancando.
 # Normalmente no lo llamas tú: haz doble clic en ClawGraph.cmd.
 param(
@@ -24,6 +25,7 @@ param(
   [switch]$CrearAcceso,
   [switch]$SinAutoarranque,
   [switch]$Pestana,
+  [switch]$Chrome,
   [switch]$Oculto
 )
 $ErrorActionPreference = "Stop"
@@ -63,8 +65,10 @@ $icon = Join-Path $here "iconos\clawgraph.ico"
 
 # Errores: en la consola y, sin ella (-Oculto), en una ventana de aviso.
 $script:loadingWin = [IntPtr]::Zero  # la ventana de la página de carga, que se cierra si algo falla
+$script:ventanaProc = $null           # o la ventana propia, que se queda en la página de carga
 function Fail($msg, $detail = "") {
   if ($script:loadingWin -ne [IntPtr]::Zero) { [CgWin]::Close($script:loadingWin) }
+  if ($script:ventanaProc) { try { $script:ventanaProc.Kill() } catch {} }
   Write-Step $msg Red
   if ($detail) { Write-Host $detail }
   if ($Oculto) {
@@ -75,7 +79,77 @@ function Fail($msg, $detail = "") {
   exit 1
 }
 
-# ---- ventanas de la app ----
+# ---- ventana propia (ventana.cs) ----
+# WinForms + WebView2: a diferencia de Chrome, intercepta la ✕ y deja que la página muestre su aviso de salida. Se
+# compila aquí la primera vez (y cada vez que cambia ventana.cs) con el csc.exe de .NET Framework, que trae Windows,
+# contra el SDK de WebView2 (paquete NuGet, versión fija y comprobada por su SHA-256). El motor (WebView2 Runtime)
+# ya viene con Windows 10 y 11. Si algo falla, devuelve $null y se usa la ventana de Chrome.
+$wv2Version = "1.0.4402.50"
+$wv2Sha256 = "ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b"
+function Get-Ventana {
+  try {
+    $src = Join-Path $here "ventana.cs"
+    if (-not (Test-Path $src)) { return $null }
+    $runtime = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+    $pv = foreach ($k in "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$runtime", "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$runtime",
+                         "HKCU:\Software\Microsoft\EdgeUpdate\Clients\$runtime") {
+      (Get-ItemProperty $k -ErrorAction SilentlyContinue).pv
+    }
+    if (-not ($pv | Where-Object { $_ -and $_ -ne "0.0.0.0" })) { Write-Step "No está instalado WebView2 Runtime: uso Chrome o Edge." Yellow; return $null }
+    $arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "x64" }
+    $base = Join-Path $env:LOCALAPPDATA "ClawGraph"
+    $stamp = (Get-FileHash -Algorithm SHA256 -LiteralPath $src).Hash.Substring(0, 12) + "-$wv2Version-$arch"
+    $dir = Join-Path $base "ventana-propia\$stamp"
+    $exe = Join-Path $dir "ClawGraph.exe"
+    if (Test-Path $exe) { return $exe }
+
+    Write-Step "Preparando la ventana de ClawGraph (solo la primera vez)…"
+    $sdk = Join-Path $base "webview2-sdk\$wv2Version"
+    $dlls = @("lib/net462/Microsoft.Web.WebView2.Core.dll", "lib/net462/Microsoft.Web.WebView2.WinForms.dll",
+              "runtimes/win-$arch/native/WebView2Loader.dll", "LICENSE.txt")
+    $missing = @($dlls | Where-Object { -not (Test-Path (Join-Path $sdk (Split-Path -Leaf $_))) })
+    if ($missing.Count) {
+      $pkg = Join-Path $env:TEMP "clawgraph-webview2-$wv2Version.nupkg"
+      Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -OutFile $pkg `
+        "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$wv2Version/microsoft.web.webview2.$wv2Version.nupkg"
+      try {
+        if ((Get-FileHash -Algorithm SHA256 -LiteralPath $pkg).Hash -ne $wv2Sha256) { throw "el paquete descargado no es el esperado (SHA-256)" }
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        New-Item -ItemType Directory -Force $sdk | Out-Null
+        $zip = [IO.Compression.ZipFile]::OpenRead($pkg)
+        try {
+          foreach ($d in $dlls) {
+            $e = $zip.GetEntry($d)
+            if (-not $e) { throw "falta $d en el paquete" }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($e, (Join-Path $sdk (Split-Path -Leaf $d)), $true)
+          }
+        } finally { $zip.Dispose() }
+      } finally { Remove-Item -LiteralPath $pkg -ErrorAction SilentlyContinue }
+    }
+
+    $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+    if (-not (Test-Path $csc)) { $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework\v4.0.30319\csc.exe" }
+    if (-not (Test-Path $csc)) { throw "no encuentro csc.exe de .NET Framework 4" }
+    $tmp = "$dir.tmp"
+    Remove-Item -Recurse -Force -LiteralPath $tmp -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force $tmp | Out-Null
+    foreach ($d in $dlls) { Copy-Item (Join-Path $sdk (Split-Path -Leaf $d)) $tmp }
+    $out = & $csc /nologo /target:winexe /optimize+ /utf8output "/out:$(Join-Path $tmp 'ClawGraph.exe')" "/win32icon:$icon" `
+      /r:System.Windows.Forms.dll /r:System.Drawing.dll "/r:$(Join-Path $sdk 'Microsoft.Web.WebView2.Core.dll')" `
+      "/r:$(Join-Path $sdk 'Microsoft.Web.WebView2.WinForms.dll')" $src 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "no compila ventana.cs:`n$($out -join "`n")" }
+    Move-Item -LiteralPath $tmp $dir
+    # las compilaciones anteriores (si alguna está abierta, se queda hasta la próxima)
+    Get-ChildItem (Join-Path $base "ventana-propia") -Directory | Where-Object { $_.Name -ne $stamp } |
+      ForEach-Object { Remove-Item -Recurse -Force -LiteralPath $_.FullName -ErrorAction SilentlyContinue }
+    return $exe
+  } catch {
+    Write-Step "No he podido preparar la ventana propia ($($_.Exception.Message)): uso Chrome o Edge." Yellow
+    return $null
+  }
+}
+
+# ---- ventanas de Chrome o Edge ----
 # Al hacer clic se abre al instante la página de carga (cargando.html, copiada con tu tema), aún sin servidor.
 # Chrome no deja que una página local consulte o abra localhost, así que es el lanzador quien, cuando el servidor
 # contesta, abre la app en otra ventana: invisible, encima de la de carga y con la barra donde iba; cuando ha
@@ -240,7 +314,16 @@ function Write-LoadingPage {
       if (Test-Path $p) { "@font-face { font-family: `"$_`"; src: url(data:font/ttf;base64,$([Convert]::ToBase64String([IO.File]::ReadAllBytes($p))));$adj }" }
     }) -join "`n"
   }
+  # en lugar del logo, una animación de Clawd 400 al azar (una por línea; leer las líneas es rápido, sin JSON):
+  # su número se le pasa a la app (?anim=) para que su pantalla de carga siga con la misma
+  $anim = "null"; $script:bootAnim = ""
+  try {
+    $lines = [IO.File]::ReadAllLines((Join-Path $here "clawd-carga.jsonl"), [Text.Encoding]::UTF8)
+    $line = $lines[(New-Object Random).Next($lines.Count)]  # (Get-Random tarda 200 ms en su primera llamada)
+    if ($line -match '^\{"n":"(\d{3})"') { $anim = $line.Replace("</", "<\/"); $script:bootAnim = $Matches[1] }
+  } catch {}
   $html = [IO.File]::ReadAllText((Join-Path $here "cargando.html"), [Text.Encoding]::UTF8)
+  $html = $html.Replace("/*__CG_BOOT_ANIM__*/null", $anim)
   $html = $html.Replace("__CG_THEME__", $look.theme).Replace("__CG_LOADING__", $loadingText[$look.lang])
   $html = $html.Replace("/*__CG_LOOK__*/", ":root { $css }").Replace("/*__CG_FONTS__*/", $fonts)
   $out = Join-Path $env:LOCALAPPDATA "ClawGraph\cargando.html"
@@ -332,9 +415,18 @@ function Test-Requisitos {
   }
 }
 
-# La página de carga, lo primero: antes de mirar nada en WSL (ni si el servidor ya está en marcha)
-$exe = if (-not $NoBrowser -and -not $Pestana) { Find-Browser }
-if (-not $NoBrowser -and -not $Pestana -and -not $exe) {
+# La página de carga, lo primero: antes de mirar nada en WSL (ni si el servidor ya está en marcha).
+# En la ventana propia, la ventana muestra la página de carga y abre ella misma la app cuando el servidor contesta.
+$ventana = if (-not $NoBrowser -and -not $Pestana -and -not $Chrome) { Get-Ventana }
+if ($ventana) {
+  $look = Read-Look
+  $vargs = @("`"$url`"", "`"$(Write-LoadingPage)`"", "`"$(Join-Path $env:LOCALAPPDATA 'ClawGraph')`"")
+  if ($script:bootAnim) { $vargs += "--anim=$($script:bootAnim)" }
+  if ($look.bg -and $look.panel -and $look.text -and $look.border) { $vargs += @($look.bg, $look.panel, $look.text, $look.border) }
+  $script:ventanaProc = Start-Process -FilePath $ventana -ArgumentList $vargs -PassThru
+}
+$exe = if (-not $NoBrowser -and -not $Pestana -and -not $ventana) { Find-Browser }
+if (-not $NoBrowser -and -not $Pestana -and -not $ventana -and -not $exe) {
   Write-Step "No encuentro Chrome ni Edge: lo abro en una pestaña de tu navegador." Yellow
   $Pestana = $true
 }
@@ -367,10 +459,14 @@ if (Test-Viewer) {
 if ($NoBrowser) { return }
 if ($Pestana) {
   Start-Process $url
+} elseif ($ventana) {
+  $script:ventanaProc = $null
+  Write-Step "Abierto en su propia ventana."
 } else {
   # la app, encima de la página de carga y con la barra donde iba (más lo que tarde la nueva ventana en pintar)
   $boot = Get-BootEstimate (([DateTime]::UtcNow - $shownAt).TotalSeconds + 0.3)
-  $null = Show-AppWindow $exe "${url}?boot=$boot#app" '^ClawGraph(?!…)' $script:loadingWin
+  $animQ = if ($script:bootAnim) { "&anim=$($script:bootAnim)" } else { "" }
+  $null = Show-AppWindow $exe "${url}?boot=$boot$animQ#app" '^ClawGraph(?!…)' $script:loadingWin
   $script:loadingWin = [IntPtr]::Zero
   Write-Step "Abierto en su propia ventana ($(Split-Path -Leaf $exe))."
 }
