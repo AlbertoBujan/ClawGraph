@@ -5,6 +5,7 @@
 <title>ClawGraph…</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23d97757%22/%3E%3Cg stroke=%22%231a0f0a%22 stroke-width=%223.6%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M16 7v18%22/%3E%3Cpath d=%22M8.2 11.5l15.6 9%22/%3E%3Cpath d=%22M8.2 20.5l15.6-9%22/%3E%3C/g%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.CG_BOOT_ANIM = /*__CG_BOOT_ANIM__*/null;</script>
 <script>try { const t = localStorage.getItem('cg.theme'), v = t && localStorage.getItem('cg.variant.' + t);
   if (t && t !== 'moderno') document.documentElement.dataset.theme = t; if (v && v !== 'base') document.documentElement.dataset.variant = v; } catch {}</script>
 <style>
@@ -138,6 +139,24 @@
   .card .br .chg { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 4px; font-family: inherit; font-size: 11px; font-weight: 700; color: #0e1016; background: #4fa3c7; border-radius: 999px; padding: 0 7px 0 5px; line-height: 16px; }
   .card .br .chg.conf { background: var(--err); }
   .card .br .chg svg { width: 10px; height: 10px; }
+  .card .br .chg { cursor: pointer; } .card .br .chg:hover { filter: brightness(1.15); }
+  /* modal de cambios sin commitear (clic en el contador de la tarjeta) */
+  .modal.chgm { width: min(760px, 94vw); }
+  .chgsum { display: flex; gap: 12px; align-items: baseline; font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+  .chgsum .a, .chgrow .a { color: var(--ok); } .chgsum .d, .chgrow .d { color: var(--err); }
+  .chglist { max-height: 56vh; overflow: auto; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 8px; }
+  .chgh { position: sticky; top: 0; display: flex; justify-content: space-between; padding: 6px 10px; background: var(--panel2); color: var(--muted);
+    font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--border); }
+  .chgrow { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 5px 10px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+  .chgrow:last-child { border-bottom: 0; }
+  .chgrow .k { font-family: var(--mono); font-weight: 700; font-size: 11.5px; text-align: center; }
+  .chgrow .k.modified { color: var(--warn); } .chgrow .k.added { color: var(--ok); } .chgrow .k.deleted, .chgrow .k.conflict { color: var(--err); } .chgrow .k.renamed { color: var(--human); }
+  .chgrow .p { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+  .chgrow .p bdi { direction: ltr; } .chgrow .p .dir { color: var(--faint); }
+  .chgrow .p.deleted b { text-decoration: line-through; color: var(--muted); }
+  .chgrow .n { display: flex; gap: 8px; align-items: center; font-family: var(--mono); font-size: 11.5px; white-space: nowrap; }
+  .chgrow .st { font-family: inherit; font-size: 10.5px; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 999px; padding: 0 6px; }
+  .chgrow .bin { color: var(--faint); }
   .lanehead .lh .lb { display: block; font-family: var(--mono); font-weight: 400; font-size: 10.5px; color: #c9b8ff; opacity: .85; overflow: hidden; text-overflow: ellipsis; }
 
   /* conversación */
@@ -356,6 +375,11 @@
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--border2); padding: 8px 14px; border-radius: 8px; z-index: 50; display: none; }
   .toast.show { display: block; }
   .toast.err { border-color: var(--err); color: var(--err); }
+  /* tooltip propio (sustituye a los del navegador: ver tipTarget) */
+  .cgtip { position: fixed; left: 0; top: 0; z-index: 9990; max-width: min(420px, calc(100vw - 16px)); padding: 5px 9px; pointer-events: none;
+    background: var(--panel2); border: 1px solid var(--border2); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.45);
+    color: var(--text); font-size: 12px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; display: none; }
+  .cgtip.show { display: block; }
 
   /* PRs */
   .prs { flex: 1; overflow-y: auto; display: none; padding: 16px 22px 40px; min-height: 0; }
@@ -764,7 +788,8 @@
   [data-theme=retro] :is(.card, .tcard, .tficha, .pr, .smrow, .activity, .agtool, .tempty) { border-width: 2px; box-shadow: 3px 3px 0 #000; }
   [data-theme=retro] .card.sel, [data-theme=retro] .tcard.sel { box-shadow: 3px 3px 0 #000, 0 0 0 2px var(--c, var(--accent)); }
   [data-theme=retro] .card::before { width: 4px; top: 0; bottom: 0; }
-  [data-theme=retro] :is(.modal, .cardmenu, .slashpop, .updbar, .toast) { border: 2px solid var(--border2); box-shadow: 0 0 0 2px #000, 6px 6px 0 #000; }
+  [data-theme=retro] :is(.modal, .cardmenu, .slashpop, .updbar, .toast, .cgtip) { border: 2px solid var(--border2); box-shadow: 0 0 0 2px #000, 6px 6px 0 #000; }
+  [data-theme=retro] .cgtip { font-size: 16px; line-height: 1.15; padding: 4px 8px; }
   [data-theme=retro] .modal h3 { color: var(--accent); margin-bottom: 10px; }
   [data-theme=retro] .modalbg { background: rgba(5,4,15,.7); }
   [data-theme=retro] :is(.conv, .agdrawer) { border-left: 2px solid var(--border2); box-shadow: -2px 0 0 #000, -6px 0 0 rgba(0,0,0,.4); }
@@ -868,9 +893,12 @@
      transform, que lleva el compositor, así que sigue moviéndose aunque el script tenga ocupado el hilo principal */
   #boot { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--bg); color: var(--text); transition: opacity .25s; }
   #boot.done { opacity: 0; pointer-events: none; }
-  #boot .bbox { box-sizing: border-box; width: 320px; height: 150px; display: flex; flex-direction: column; align-items: center;
+  #boot .bbox { box-sizing: border-box; width: 320px; height: 182px; display: flex; flex-direction: column; align-items: center;
     padding-top: 18px; background: var(--panel); border: 1px solid var(--border); }
+  #boot .bart { width: 80px; height: 80px; display: grid; place-items: center; }
   #boot .blogo { width: 48px; height: 48px; display: block; }
+  #boot .banim { width: 80px; height: 80px; display: none; image-rendering: pixelated; }
+  #boot .bart.anim .blogo { display: none; } #boot .bart.anim .banim { display: block; }
   #boot .bname { margin-top: 4px; height: 26px; line-height: 26px; font-size: 16px; font-weight: 700; }
   #boot .bbar { margin-top: 6px; width: 160px; height: 3px; background: var(--border); overflow: hidden; }
   #boot .bbar i { display: block; width: 100%; height: 100%; background: var(--accent); transform-origin: left center; transform: scaleX(0);
@@ -884,7 +912,7 @@
 </style>
 </head>
 <body>
-<div id="boot"><div class="bbox"><svg class="blogo" viewBox="0 0 256 256" aria-hidden="true"><rect x="8" y="8" width="240" height="240" rx="56" fill="#d97757"/><g stroke="#1a0f0a" stroke-width="22" stroke-linecap="round"><path d="M128 58v140"/><path d="M67.4 93l121.2 70"/><path d="M67.4 163l121.2-70"/></g><g fill="#1a0f0a"><circle cx="128" cy="58" r="21"/><circle cx="128" cy="198" r="21"/><circle cx="67.4" cy="93" r="21"/><circle cx="188.6" cy="163" r="21"/><circle cx="67.4" cy="163" r="21"/><circle cx="188.6" cy="93" r="21"/></g><circle cx="128" cy="128" r="24" fill="#f3e6dd" stroke="#1a0f0a" stroke-width="10"/></svg><div class="bname">ClawGraph</div><div class="bbar"><i id="bootBar"></i></div><div class="btxt" id="bootTxt" data-i18n>Cargando…</div></div></div>
+<div id="boot"><div class="bbox"><div class="bart" id="bootArt"><svg class="blogo" viewBox="0 0 256 256" aria-hidden="true"><rect x="8" y="8" width="240" height="240" rx="56" fill="#d97757"/><g stroke="#1a0f0a" stroke-width="22" stroke-linecap="round"><path d="M128 58v140"/><path d="M67.4 93l121.2 70"/><path d="M67.4 163l121.2-70"/></g><g fill="#1a0f0a"><circle cx="128" cy="58" r="21"/><circle cx="128" cy="198" r="21"/><circle cx="67.4" cy="93" r="21"/><circle cx="188.6" cy="163" r="21"/><circle cx="67.4" cy="163" r="21"/><circle cx="188.6" cy="93" r="21"/></g><circle cx="128" cy="128" r="24" fill="#f3e6dd" stroke="#1a0f0a" stroke-width="10"/></svg><canvas class="banim" id="bootAnim" width="40" height="40" aria-hidden="true"></canvas></div><div class="bname">ClawGraph</div><div class="bbar"><i id="bootBar"></i></div><div class="btxt" id="bootTxt" data-i18n>Cargando…</div></div></div>
 <script>
 // Arranque: primero se pinta #boot y después se ejecuta el script principal (#cgMain, que bloquearía el primer
 // pintado). Al pintar, el título pasa de «ClawGraph…» a «ClawGraph»: el lanzador de Windows espera a ese título para
@@ -896,6 +924,34 @@ window.bootProgress = (p, s) => {
   b.style.transitionDuration = s + 's';
   b.style.transform = `scaleX(${p})`;
 };
+// Animación de Clawd 400 (CC BY 4.0, ver «Créditos» del README) en lugar del logo: el servidor mete una al azar de
+// clawd-carga.jsonl en CG_BOOT_ANIM al servir la página (la de ?anim=<nnn> si viene: la que ya mostraba la página de
+// carga del lanzador de Windows). A = {n, name, pal, frames: [[filas codificadas por tramos, ms]]}, en 40 × 40.
+// Es la misma función que en cargando.html: si cambias una, cambia la otra.
+function cgBootAnim(A, art, cv) {
+  try {
+    if (!A || !A.frames?.length || !cv.getContext) return;
+    const ctx = cv.getContext('2d'), pal = {};
+    for (const k in A.pal) { const h = parseInt(A.pal[k].slice(1), 16); pal[k] = [h >> 16, (h >> 8) & 255, h & 255]; }
+    const frames = A.frames.map(([rows, ms]) => {
+      const img = ctx.createImageData(40, 40), d = img.data;
+      rows.split('|').forEach((row, y) => {
+        let x = 0;
+        for (const [, n, ch] of row.matchAll(/(\d*)(.)/g)) {
+          const c = pal[ch];
+          for (let k = +n || 1; k > 0; k--, x++) if (c && x < 40) { const o = (y * 40 + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; }
+        }
+      });
+      return [img, ms];
+    });
+    let f = 0;
+    const step = () => { if (!cv.isConnected) return; ctx.putImageData(frames[f][0], 0, 0); setTimeout(step, frames[f][1]); f = (f + 1) % frames.length; };
+    step();
+    art.classList.add('anim');
+    art.title = `Clawd 400 · ${A.n} · ${A.name}`;
+  } catch {}
+}
+cgBootAnim(window.CG_BOOT_ANIM, document.getElementById('bootArt'), document.getElementById('bootAnim'));
 // Si llega desde la página de carga del lanzador de Windows (cargando.html, ?boot=0.4), la barra sigue desde ahí.
 const bootFrom = Math.min(0.9, Math.max(0, parseFloat(new URLSearchParams(location.search).get('boot')) || 0));
 if (location.search) history.replaceState(null, '', location.pathname + location.hash);
@@ -1253,7 +1309,7 @@ function changesBadge(c) {
   const pl = (n, uno, varios) => t(n === 1 ? uno : varios, { n });
   const parts = [c.modified && pl(c.modified, '{n} modificado', '{n} modificados'), c.added && pl(c.added, '{n} nuevo', '{n} nuevos'), c.deleted && pl(c.deleted, '{n} borrado', '{n} borrados'),
     c.renamed && pl(c.renamed, '{n} renombrado', '{n} renombrados'), c.conflicts && pl(c.conflicts, '{n} con conflicto', '{n} con conflicto')].filter(Boolean);
-  const tip = `${c.total === 1 ? t('{n} fichero cambiado sin commitear: {parts}', { n: c.total, parts: parts.join(' · ') }) : t('{n} ficheros cambiados sin commitear: {parts}', { n: c.total, parts: parts.join(' · ') })}${c.staged ? `\n${t('{n} ya en el índice (git add)', { n: c.staged })}` : ''}`;
+  const tip = `${c.total === 1 ? t('{n} fichero cambiado sin commitear: {parts}', { n: c.total, parts: parts.join(' · ') }) : t('{n} ficheros cambiados sin commitear: {parts}', { n: c.total, parts: parts.join(' · ') })}${c.staged ? `\n${t('{n} ya en el índice (git add)', { n: c.staged })}` : ''}\n${t('Clic para ver los ficheros')}`;
   return `<span class="chg${c.conflicts ? ' conf' : ''}" title="${esc(tip)}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1v5M2.5 3.5h5M2.5 8.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>${c.total > 999 ? '999+' : c.total}</span>`;
 }
 function cardMenuItems(s) {
@@ -3184,7 +3240,47 @@ function openRename(sid) {
   if ($('rnReset')) $('rnReset').onclick = () => save('');
   inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(inp.value); } };
 }
-function closeModal() { $('modalbg').classList.remove('show'); $('modal').classList.remove('wide', 'setm'); }
+function closeModal() { $('modalbg').classList.remove('show'); $('modal').classList.remove('wide', 'setm', 'chgm'); }
+
+// ---------- cambios sin commitear: clic en el contador de la tarjeta (changesBadge) ----------
+// GET /api/changes?sid= (git status + git diff --numstat HEAD en la carpeta de la sesión, que pone el servidor).
+const CHG_KINDS = [['conflict', 'U', 'Con conflicto'], ['modified', 'M', 'Modificados'], ['added', 'A', 'Nuevos'], ['renamed', 'R', 'Renombrados'], ['deleted', 'D', 'Borrados']];
+async function openChanges(sid) {
+  const name = esc(sessionName(sid));
+  const head = `<h3>${t('Cambios sin commitear')}</h3>`;
+  $('modal').classList.add('chgm');
+  $('modal').innerHTML = `${head}<div class="sub">${name}</div><div class="sub">${t('Leyendo los cambios…')}</div>`;
+  $('modalbg').classList.add('show');
+  let d;
+  try { d = await (await fetch(`/api/changes?sid=${encodeURIComponent(sid)}`, { cache: 'no-store' })).json(); }
+  catch { d = { ok: false, error: t('Servidor desconectado') }; }
+  if (!$('modal').classList.contains('chgm') || !$('modalbg').classList.contains('show')) return;  // ya lo han cerrado
+  const btns = `<div class="btns"><button class="cancel" id="chgReload">${pi('reload')} ${t('Actualizar')}</button><button class="btnmerge" id="chgClose">${t('Cerrar')}</button></div>`;
+  if (!d.ok) {
+    $('modal').innerHTML = `${head}<div class="sub">${name}</div><div class="errbox">${esc(d.error || t('Error'))}</div>${btns}`;
+  } else {
+    const files = d.files || [];
+    const sum = (k) => files.reduce((a, f) => a + (f[k] || 0), 0);
+    const row = (f) => {
+      const cut = f.path.lastIndexOf('/'), dir = cut >= 0 ? f.path.slice(0, cut + 1) : '', base = f.path.slice(cut + 1);
+      const p = `${f.orig ? `<span class="dir">${esc(f.orig)} → </span>` : ''}<span class="dir">${esc(dir)}</span><b>${esc(base)}</b>`;
+      const n = f.add == null ? `<span class="bin" title="${t('Binario, muy grande o sin poder contar sus líneas')}">—</span>`
+        : `<span class="a">+${f.add}</span><span class="d">−${f.del}</span>`;
+      const k = CHG_KINDS.find(x => x[0] === f.kind);
+      return `<div class="chgrow"><span class="k ${f.kind}">${k ? k[1] : '?'}</span><span class="p ${f.kind}" title="${esc(f.orig ? f.orig + ' → ' + f.path : f.path)}"><bdi>${p}</bdi></span><span class="n">${f.staged ? `<span class="st" title="${t('Ya está en el índice (git add)')}">${t('índice')}</span>` : ''}${n}</span></div>`;
+    };
+    const groups = CHG_KINDS.map(([k, , label]) => {
+      const fs = files.filter(f => f.kind === k).sort((a, b) => a.path.localeCompare(b.path));
+      return fs.length ? `<div class="chgh"><span>${t(label)}</span><span>${fs.length}</span></div>${fs.map(row).join('')}` : '';
+    }).join('');
+    $('modal').innerHTML = `${head}<div class="sub">${name}${d.branch ? ` · ${esc(d.branch)}` : ''} · <span title="${esc(d.cwd)}">${esc(shortCwd(d.cwd))}</span></div>
+      ${files.length ? `<div class="chgsum"><span>${files.length === 1 ? t('1 fichero') : t('{n} ficheros', { n: files.length })}</span><span class="a">+${sum('add')}</span><span class="d">−${sum('del')}</span></div>
+      <div class="chglist">${groups}</div>${d.truncated ? `<div class="warnbox">${t('Hay más: solo se muestran los primeros {n}.', { n: files.length })}</div>` : ''}`
+      : `<div class="okbox">${t('No hay cambios sin commitear.')}</div>`}${btns}`;
+  }
+  $('chgClose').onclick = closeModal; $('chgClose').focus();
+  $('chgReload').onclick = () => openChanges(sid);
+}
 
 // ---------- «Sesiones»: abrir, organizar (favoritas, carpetas, nombres) y arrancar ----------
 // El servidor da el índice (GET /api/sessions: conversaciones recientes + las favoritas, en carpetas o archivadas)
@@ -3755,6 +3851,65 @@ document.addEventListener('click', async (e) => {
   const d = await postJSON('/api/open', { url: a.href }).catch(() => ({ ok: false }));
   if (!d.ok) window.open(a.href, '_blank', 'noopener');
 }, true);
+// ---------- tooltips propios ----------
+// Los del navegador (atributo title y <title> en el SVG del grafo) no se pueden tematizar. Al pasar el ratón, el
+// texto pasa a data-tip (y se quita el title, para que no salga también el del navegador) y se pinta #cgtip, con el
+// estilo del tema. Como todo se repinta en cada consulta, el elemento puede cambiar bajo el ratón: tipCheck lo
+// vuelve a buscar en la misma posición. Los title nuevos se siguen escribiendo como siempre.
+const TIP = { el: null, x: 0, y: 0, timer: 0, shown: false, off: null };
+function tipText(el) {
+  if (el.hasAttribute?.('title')) { const v = el.getAttribute('title'); el.removeAttribute('title'); if (v) el.dataset.tip = v; }
+  for (const c of el.children || []) if (c.tagName === 'title') { el.dataset.tip = c.textContent; c.remove(); break; }
+  return el.dataset?.tip || '';
+}
+function tipTarget(n) {
+  for (; n && n.nodeType === 1; n = n.parentElement) if (tipText(n)) return n;
+  return null;
+}
+function tipBox() { return $('cgtip') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'cgtip', className: 'cgtip' })); }
+function tipHide() { clearTimeout(TIP.timer); TIP.shown = false; $('cgtip')?.classList.remove('show'); }
+function tipShow() {
+  const el = TIP.el;
+  if (!el?.isConnected || el === TIP.off) return;
+  const box = tipBox(), text = el.dataset.tip;
+  if (!text) { tipHide(); return; }
+  if (box.textContent !== text) box.textContent = text;
+  if (!TIP.shown) {  // como los del navegador: junto al cursor, donde estaba al aparecer
+    box.classList.add('show');
+    const w = box.offsetWidth, h = box.offsetHeight, vw = innerWidth, vh = innerHeight;
+    let x = TIP.x + 10, y = TIP.y + 20;
+    if (x + w > vw - 8) x = Math.max(8, vw - 8 - w);
+    if (y + h > vh - 8) y = Math.max(8, TIP.y - 8 - h);
+    box.style.transform = `translate(${x}px, ${y}px)`;
+    TIP.shown = true;
+  }
+}
+function tipCheck() {
+  if (!TIP.el) return;
+  if (!TIP.el.isConnected) {  // repintado: el elemento que hay ahora bajo el ratón
+    const el = tipTarget(document.elementFromPoint(TIP.x, TIP.y));
+    if (TIP.off && TIP.off === TIP.el) TIP.off = el;
+    TIP.el = el;
+    if (!el) { tipHide(); return; }
+  } else tipText(TIP.el);  // por si le han vuelto a poner el title
+  if (TIP.shown) tipShow();
+}
+document.addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  TIP.x = e.clientX; TIP.y = e.clientY;
+  const el = tipTarget(e.target);
+  if (el === TIP.el) return;
+  tipHide(); TIP.el = el; TIP.off = null;
+  if (el) TIP.timer = setTimeout(tipShow, 500);
+}, true);
+document.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { TIP.x = e.clientX; TIP.y = e.clientY; } }, true);
+// al pulsar, teclear o desplazarse se quita, y no vuelve hasta salir del elemento (como los del navegador)
+for (const ev of ['pointerdown', 'keydown', 'wheel']) document.addEventListener(ev, () => { if (TIP.el) { TIP.off = TIP.el; tipHide(); } }, true);
+// el repintado mueve el scroll de algunas listas por código: solo cuenta si se desplaza lo que contiene al elemento
+document.addEventListener('scroll', (e) => { if (TIP.el && (e.target === document || e.target.contains?.(TIP.el))) tipHide(); }, true);
+document.documentElement.addEventListener('pointerleave', () => { tipHide(); TIP.el = null; });
+addEventListener('blur', () => { tipHide(); TIP.el = null; });
+setInterval(tipCheck, 250);
 const CLIENT = sessionStorage.getItem('cgClient') || (() => {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
   sessionStorage.setItem('cgClient', id); return id;
@@ -3779,6 +3934,12 @@ window.addEventListener('pagehide', () => {
   // las sesiones, solo si el navegador ha podido preguntar antes (sin interacción previa no avisa): si no, siguen
   scheduleExit(!!openSessionsLive().length && !!navigator.userActivation?.hasBeenActive);
 });
+// cerrar la ventana: en la propia de Windows (WebView2) window.close() no hace nada, porque Chromium solo deja
+// cerrar las ventanas que abrió un script; allí se le pide a la ventana (ventana.cs) con postMessage
+function closeAppWindow() {
+  if (NATIVE && window.chrome?.webview) window.chrome.webview.postMessage('close');
+  else window.close();
+}
 function openQuit() {
   const list = openSessionsLive();
   $('modal').innerHTML = `<h3>${t('Salir de ClawGraph')}</h3>
@@ -3800,7 +3961,7 @@ function openQuit() {
     leaving = true; closeModal();
     // las sesiones ya están cerradas: queda apagar el servidor (la ventana nativa espera al aviso antes de cerrarse)
     if (IS_APP) await Promise.race([scheduleExit(false), new Promise(r => setTimeout(r, 1500))]);
-    window.close();  // la ventana de la app se cierra; una pestaña normal puede no dejarse cerrar
+    closeAppWindow();  // la ventana de la app se cierra; una pestaña normal puede no dejarse cerrar
     setTimeout(() => { leaving = false; toast(list.length ? t('Sesiones cerradas. Ya puedes cerrar esta pestaña.') : t('Ya puedes cerrar esta pestaña.')); pollSoon(); }, 400);
   };
 }
@@ -3818,7 +3979,7 @@ window.cgPasteImage = (b64, type) => {
 window.cgQuitRequest = () => {
   if (!openSessionsLive().length) {  // avisa al servidor y luego se cierra (cerrar ya podría cortar el aviso)
     leaving = true;
-    Promise.race([scheduleExit(false), new Promise(r => setTimeout(r, 1500))]).then(() => window.close());
+    Promise.race([scheduleExit(false), new Promise(r => setTimeout(r, 1500))]).then(closeAppWindow);
     return 'wait';
   }
   if (!$('qGo') || !$('modalbg').classList.contains('show')) openQuit();
@@ -3857,7 +4018,10 @@ async function poll() {
   try {
     if (!bootDone) bootProgress(0.8, 2);   // script listo: pidiendo los datos
     const sendLook = !bootDone || S.lookDirty;  // los colores del tema, para la página de carga del lanzador
-    const r = await fetch(`/api/state?since=${S.seq}&client=${CLIENT}${sendLook ? '&look=' + encodeURIComponent(JSON.stringify(uiLook())) : ''}`, { cache: 'no-store' });
+    const look = sendLook ? uiLook() : null;
+    // la ventana propia de Windows (ventana.cs) pinta su barra de título con los colores del tema
+    if (look && window.chrome?.webview) window.chrome.webview.postMessage(`look ${look.bg} ${look.panel} ${look.text} ${look.border}`);
+    const r = await fetch(`/api/state?since=${S.seq}&client=${CLIENT}${look ? '&look=' + encodeURIComponent(JSON.stringify(look)) : ''}`, { cache: 'no-store' });
     if (sendLook) S.lookDirty = false;
     const d = await r.json();
     if (!bootDone) bootProgress(0.95, 1.5);  // datos recibidos: pintando
@@ -4350,6 +4514,7 @@ $('sessions').addEventListener('pointerdown', (e) => {
 $('sessions').onclick = (e) => {
   const c = e.target.closest('.card'); if (!c) return;
   const id = c.dataset.sid;
+  if (e.target.closest('.chg')) return openChanges(id);  // el contador de cambios: sus ficheros en un modal
   // solo en la tarjeta ya seleccionada: así, al cambiar de sesión, un clic que caiga en la línea de la PR selecciona
   const prb = e.target.closest('.prb') && prbPressed === id && c.classList.contains('sel');
   prbPressed = null;

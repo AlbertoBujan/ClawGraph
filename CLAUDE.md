@@ -64,7 +64,7 @@ Quien abre la página puede escribir en sesiones de Claude (que ejecutan comando
 
 ## Lanzadores
 
-`clawgraph.sh` (Linux), `start.ps1` + `ClawGraph.cmd` (Windows: ejecutan el servidor dentro de WSL) y `cgclaude.sh` (lanza `claude` dentro de `tmux -L clawgraph`). Si cambias cómo se arranca el servidor, mantén coherentes ambos lanzadores:
+`clawgraph.sh` (Linux, con la ventana `ventana.py`), `start.ps1` + `ClawGraph.cmd` (Windows: ejecutan el servidor dentro de WSL y abren la ventana `ventana.cs`) y `cgclaude.sh` (lanza `claude` dentro de `tmux -L clawgraph`). Si cambias cómo se arranca el servidor, mantén coherentes ambos lanzadores:
 - `--crear-acceso` / `-CrearAcceso` también instalan el arranque automático al iniciar sesión (`~/.config/autostart/` / carpeta Inicio de Windows), con `--no-browser`.
 - Paran el servidor con `pkill -f "server.py --port $PORT"`, así que `--port` debe seguir siendo el primer argumento tras `server.py`.
 - Comprueban si está vivo con `GET /api/state?since=999999999` y leen el campo `remote`.
@@ -79,6 +79,6 @@ Lee el fichero que toque antes de cambiar o depurar esa parte:
 
 - [docs/pantalla-terminal.md](docs/pantalla-terminal.md) — todo lo que lee o teclea en la pantalla de Claude Code vía tmux: menús y preguntas, diálogos (`/effort`, `/model`, `/usage`), comandos «/» y «!», enviar y detener, línea de estado. También cuando una versión nueva de Claude Code rompe un menú.
 - [docs/sesiones.md](docs/sesiones.md) — ciclo de vida de una sesión y del servidor: salir y cerrar (apagado del servidor), archivar, gestor «Sesiones», abrir terminal, carpeta o enlace, modelo y esfuerzo, compactaciones, cambios git y PRs.
-- [docs/frontend.md](docs/frontend.md) — piezas del frontal: arranque y pantalla de carga, paneles y chats, grafo (pestañas, arrastre), el muñeco Clawd, iconos, ajustes, idiomas, tema y variantes, markdown, tarjetas y su menú.
+- [docs/frontend.md](docs/frontend.md) — piezas del frontal: arranque y pantalla de carga, paneles y chats, grafo (pestañas, arrastre), el muñeco Clawd, iconos, ajustes, idiomas, tema y variantes, markdown, tooltips, tarjetas y su menú.
 - [docs/equipo.md](docs/equipo.md) — vista «Equipo»: recogida en GitHub, configuración, alertas.
-- [docs/lanzadores.md](docs/lanzadores.md) — ventana nativa `ventana.py` (GTK/WebKit), ventana de Chrome `--app` (y por qué va sin proxy) y arranque en Windows: sin consola, con la página de carga local (`cargando.html`) y el cambio a la ventana de la app.
+- [docs/lanzadores.md](docs/lanzadores.md) — ventanas nativas `ventana.py` (GTK/WebKit, Linux) y `ventana.cs` (WebView2, Windows: SDK descargado y compilado por `start.ps1`), ventana de Chrome `--app` (y por qué va sin proxy) y arranque en Windows: sin consola, con la página de carga local (`cargando.html`) y el cambio a la ventana de la app.

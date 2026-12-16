@@ -41,9 +41,9 @@ cd ClawGraph
 ./clawgraph.sh               # starts the server if needed and opens the window
 ```
 
-Launcher options: `--crear-acceso` (app icon, `cgclaude` command and autostart), `--status`, `--stop`, `--pestana` (open in a browser tab), `--remoto` (remote mode), `--port N`, `--no-browser`. On Windows: `.\ClawGraph.cmd -CrearAcceso | -Status | -Stop | -Pestana`.
+Launcher options: `--crear-acceso` (app icon, `cgclaude` command and autostart), `--status`, `--stop`, `--pestana` (open in a browser tab), `--remoto` (remote mode), `--port N`, `--no-browser`. On Windows: `.\ClawGraph.cmd -CrearAcceso | -Status | -Stop | -Pestana | -Chrome`.
 
-Closing the app window stops everything: the open sessions (after a confirmation) and the server, unless it runs in remote mode or another viewer window is open. The next click on **ClawGraph** starts it again. On Windows it launches without a console, and the window shows up directly with the loading screen.
+Closing the app window stops everything: the open sessions (after a confirmation) and the server, unless it runs in remote mode or another viewer window is open. The next click on **ClawGraph** starts it again. On Windows it launches without a console, and the window shows up directly with the loading screen. The app has its own native window on both systems (GTK + WebKit on Linux; WebView2 on Windows, which the launcher sets up on first run by downloading the pinned WebView2 SDK from NuGet and compiling it with the built-in .NET Framework compiler), so closing it shows the app's own confirmation; it falls back to a Chrome/Edge app window.
 
 By hand: `python3 server.py --port 8765`, then open http://localhost:8765.
 
@@ -78,7 +78,7 @@ The full user guide, in Spanish, is [README.es.md](README.es.md). `CLAUDE.md` de
 
 ## Credits
 
-- Clawd animations: **Clawd 400** by 风花叶 (khiqwq), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([github.com/khiqwq/clawd-400](https://github.com/khiqwq/clawd-400)). Recolored per session. Unofficial fan art.
+- Clawd animations: **Clawd 400** by 风花叶 (khiqwq), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([github.com/khiqwq/clawd-400](https://github.com/khiqwq/clawd-400)). Recolored per session; the loading screen shows a random one of all 400, unmodified (`clawd-carga.jsonl`). Unofficial fan art.
 - Retro theme fonts: VT323 and Press Start 2P, SIL Open Font License 1.1 (`fuentes/`).
 
 ## License
