@@ -61,7 +61,8 @@ CMD_OUT_RE = re.compile(r"<local-command-(stdout|stderr)>(.*?)(?:</local-command
 # modo bash de Claude Code («!comando»): registros user sin origin, uno con la orden y otro con su salida
 BASH_IN_RE = re.compile(r"<bash-input>(.*?)(?:</bash-input>|$)", re.S)
 BASH_OUT_RE = re.compile(r"<bash-(stdout|stderr)>(.*?)(?:</bash-(?:stdout|stderr)>|$)", re.S)
-ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")
+# CSI (colores…) y OSC (títulos, enlaces OSC 8), que pueden acabar en BEL o en ESC \
+ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
 
 
 def clip(s, n=MAX_TEXT):
@@ -630,7 +631,8 @@ class Transcript:
 # columna. Solo se buscan cuando el registro dice que la sesión espera respuesta (o está arrancando), porque
 # fuera de un menú también hay «❯» (tus mensajes, la caja de texto, sugerencias).
 MENU_SEP_RE = re.compile(r"^[\s─━╌┄]+$")
-MENU_FOOT_RE = re.compile(r"Esc to cancel|Enter to (select|confirm)|to navigate")
+# sin distinguir mayúsculas: Claude Code reciente escribe «enter to confirm · esc to cancel»
+MENU_FOOT_RE = re.compile(r"Esc to cancel|Enter to (select|confirm)|to navigate", re.I)
 MENU_NUM_RE = re.compile(r"^(\d{1,2})\.\s+(.*)$")
 MENU_BOX_RE = re.compile(r"^\[(.)\]\s*(.*)$")
 # opción de respuesta libre de las preguntas: no se elige con Enter, se escribe encima (Enter vacío rechaza la pregunta)
@@ -727,7 +729,7 @@ ALLOWED_KEYS = {
 # Diálogos de Claude Code que no son una lista con «❯» (el deslizador de /effort, por ejemplo): con la sesión
 # esperando y sin menú, se muestra al navegador el último bloque de la pantalla (desde la última raya
 # horizontal hasta su pie, «… · Enter to save · Esc to cancel») con las teclas que nombra ese pie.
-DIALOG_FOOT_RE = re.compile(r"\b(Esc|Enter) to \w+")
+DIALOG_FOOT_RE = re.compile(r"\b(Esc|Enter) to (?!interrupt\b)\w+", re.I)  # «esc to interrupt» es el aviso de que trabaja
 DIALOG_RULE_RE = re.compile(r"^\s*[─━▔▁═]{8,}\s*$")
 DIALOG_LETTER_RE = re.compile(r"(?:^|·)\s*([a-z])\s+to\s+([^·]+)")
 
@@ -785,7 +787,7 @@ def _dialog_foot(lines):
     if f is None:
         return None, None
     foot = lines[f].strip()
-    m = re.search(r"Enter to ([^·]+)", foot)
+    m = re.search(r"Enter to ([^·]+)", foot, re.I)
     return f, {"foot": foot, "enter": m.group(1).strip() if m else "", "sKey": bool(re.search(r"(?:^|·)\s*s to ", foot))}
 
 
@@ -1136,6 +1138,16 @@ def transcript_summary(path):
                     pass
     title = titles.get("customTitle") or titles.get("aiTitle") or titles.get("lastPrompt") or ""
     return cwd, " ".join(str(title).split())[:140]
+
+
+def is_claude_proc(pid):
+    """¿El proceso es Claude Code? (el ejecutable «claude», o node con el script «claude» como primer argumento)."""
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            argv = f.read().split(b"\0")[:2]
+    except OSError:
+        return False
+    return any(os.path.basename(a.decode("utf-8", "replace")) == "claude" for a in argv)
 
 
 class Store:
@@ -1496,10 +1508,19 @@ class Store:
         # Claude no se registra hasta pasar la pregunta de confianza de la carpeta: mientras tanto
         # mostramos la sesión tmux como "arrancando" para poder ver su pantalla y contestar desde aquí.
         registered = {s["pane"]["tmuxSession"] for k, s in self.sessions.items() if s.get("pane") and not k.startswith("tmux:")}
+        # también las que no arrancó este servidor (cgclaude en una carpeta nueva, o el visor reiniciado mientras
+        # esperaban): en nuestro tmux, un «claude» que aún no está en el registro
+        for sock, _pid, ppid, sn in panes:
+            if sock == "clawgraph" and sn not in registered and sn not in self.launched and is_claude_proc(ppid):
+                try:
+                    cwd = os.readlink(f"/proc/{ppid}/cwd")
+                except OSError:
+                    continue
+                self.launched[sn] = {"cwd": cwd, "ts": now_ms(), "found": True}
         for name, info in list(self.launched.items()):
             key = "tmux:" + name
             pane = next(((sock, pid_, ppid) for sock, pid_, ppid, sn in panes if sn == name and sock == "clawgraph"), None)
-            if name in registered or not pane or now_ms() - info["ts"] > 30 * 60_000:
+            if name in registered or not pane or (not info.get("found") and now_ms() - info["ts"] > 30 * 60_000):
                 self.launched.pop(name, None)
                 self.sessions.pop(key, None)
                 continue
