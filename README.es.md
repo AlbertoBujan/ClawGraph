@@ -4,6 +4,10 @@
 
 Visor local, en vivo, de las conversaciones entre sesiones de Claude Code (`SendMessage` ⇄ `<cross-session-message>`).
 
+![Dos sesiones en el grafo, con los mensajes que se han enviado abiertos en el panel de chat](docs/capturas/grafo-y-chat.png)
+
+![El panel de conversación de una sesión, con el cuadro para escribirle](docs/capturas/conversacion.png)
+
 ## Descargar e instalar
 
 En la página de **Releases** del repositorio está cada versión ya empaquetada:
@@ -109,7 +113,7 @@ Sin consola: el `.cmd` se relanza con `conhost.exe --headless` (su propia consol
 
 Necesita WSL con Ubuntu (si tu distro no se llama `Ubuntu`, usa la primera `Ubuntu*` instalada, p. ej. `Ubuntu-24.04`; otra cualquiera, con `-Distro`) y los mismos requisitos de arriba instalados dentro de WSL. A mano: `wsl -d Ubuntu --cd . -- python3 server.py`.
 
-No hace falta tener ninguna sesión abierta: se arrancan desde el propio visor con **Sesiones** → **+ Nueva sesión**.
+No hace falta tener ninguna sesión abierta: se arrancan desde el propio visor con el botón **+** de arriba, junto a «Grafo».
 
 ## Qué lee
 
@@ -146,7 +150,7 @@ Para una sesión que ya está abierta: haz `/exit` en ella y retómala con el co
 
 El botón **Sesiones** abre el gestor de sesiones: todas tus conversaciones de Claude Code (las 300 más recientes, y además siempre las favoritas, las que están en una carpeta y las archivadas), con un buscador por nombre, título, carpeta de trabajo, repo o rama.
 
-- **A la izquierda:** Todas · Abiertas · Favoritas · tus carpetas · Sin carpeta · Archivadas, con cuántas hay en cada una.
+- **A la izquierda:** Todas · Abiertas · Favoritas · Recientes · tus carpetas · Sin carpeta · Archivadas, con cuántas hay en cada una. **Recientes** son las 10 últimas conversaciones en usarse (abiertas o no, sin las archivadas), de la más reciente a la más antigua.
 - **En cada sesión:**
   - **La estrella** la añade a favoritas o la quita. Las favoritas llevan una estrella en su tarjeta.
   - **El lápiz** le cambia el nombre (el mismo que el lápiz de las tarjetas). Enter guarda, Esc cancela y vacío vuelve al nombre original.
@@ -158,20 +162,20 @@ El botón **Sesiones** abre el gestor de sesiones: todas tus conversaciones de C
 
 ### Nueva sesión
 
-**+ Nueva sesión**, arriba en el gestor (y el botón de la pantalla vacía cuando no hay ninguna), abre Claude dentro de tmux (`tmux -L clawgraph`).
+El botón **+** de la cabecera, justo antes de «Grafo», abre solo el formulario de sesión nueva, sin el gestor (lo mismo que el botón de la pantalla vacía cuando no hay ninguna). Dentro del gestor, **+ Nueva sesión** muestra el mismo formulario. En los dos casos abre Claude dentro de tmux (`tmux -L clawgraph`).
 
-- **Carpeta de trabajo:** una de las carpetas donde has usado Claude recientemente (con su repo y su rama) u otra ruta absoluta (vale `~/…`). **Elegir carpeta…** abre el selector de carpetas del sistema y rellena la ruta: en WSL, el de Windows (para carpetas de WSL, entra en `\\wsl.localhost\<distro>\…`); en Linux, el del escritorio (`zenity` o `kdialog`). Solo desde este PC.
+- **Carpeta de trabajo:** una de las carpetas donde has usado Claude recientemente (con su repo y su rama) u otra ruta absoluta (vale `~/…`). **Elegir carpeta…** abre el selector de carpetas de la app, con su tema: un clic entra en una carpeta, la flecha sube y **Usar esta carpeta** elige la que estás viendo. Marca los repos git con su rama, tiene accesos a tu carpeta personal, a la raíz y, en WSL, a tu carpeta de Windows y sus unidades (`/mnt/c`…), un filtro por nombre (Enter entra en la primera que casa y borrar con el filtro vacío sube) y la opción de ver las carpetas ocultas. También puedes escribir o pegar una ruta arriba. Esc vuelve al formulario. Solo desde este PC.
 - **Conversación:** nueva, o continuar la última de esa carpeta (`--continue`). Para retomar una concreta, búscala en las listas y pulsa **Reabrir** (`--resume <id>`).
-- **Guardarla en, favorita y nombre:** opcionales. Se aplican en cuanto la sesión se registra. Si la abres estando dentro de una carpeta, esa carpeta viene ya elegida.
-- **Primer mensaje:** opcional.
+- **Nombre:** viene relleno con el nombre de la carpeta de trabajo y cambia con ella mientras no lo toques; puedes escribir otro (o dejarlo vacío para el nombre de siempre).
+- **Guardarla en y favorita:** opcionales. Se aplican, como el nombre, en cuanto la sesión se registra. Si abres el formulario desde el gestor estando dentro de una carpeta, esa carpeta viene ya elegida.
 - **Cómo se lanza:** con `bash -lic 'exec claude …'`, para que tenga el mismo PATH que tu terminal. No se pasan opciones de permisos: se aplican tus ajustes de siempre.
-- **El gestor sigue abierto** tras «Arrancar», con el nombre y el primer mensaje vacíos, para que puedas arrancar otra enseguida (se cierra con ✕ o Esc).
+- **Tras «Arrancar»:** el formulario del botón **+** se cierra (la conversación de la sesión se abre sola en cuanto aparece). El del gestor sigue abierto, con el nombre de vuelta al de la carpeta, para que puedas arrancar otra enseguida (se cierra con ✕ o Esc).
 - **Mientras arranca:** aparece al momento como «(arrancando)» y se abre su conversación. Si pregunta si confías en la carpeta, la pregunta sale ahí con botones para contestar. En cuanto se registra, pasa a ser la sesión normal.
-- **Verla en tu terminal:** `tmux -L clawgraph attach -t <nombre>` (el aviso te dice el nombre).
+- **Verla en tu terminal:** `tmux -L clawgraph attach -t <nombre>` (el nombre de la sesión de tmux sale con `tmux -L clawgraph ls`).
 
 ## Sesiones cerradas: reabrir y archivar
 
-Las sesiones que se cierran mientras el visor está en marcha siguen en las tarjetas (como «cerrada») si tuvieron actividad en el periodo elegido. Su menú **⋮** (arriba a la derecha de la tarjeta) ofrece:
+Las sesiones que se cierran mientras el visor está en marcha siguen en las tarjetas (como «cerrada») si tuvieron actividad hoy. Su menú **⋮** (arriba a la derecha de la tarjeta) ofrece:
 
 - **Reabrir**: la retoma con `claude --resume <id>` dentro de tmux, en su carpeta (como en **Sesiones**), con su conversación completa y su nombre. Al aparecer se abre su conversación.
 - **Archivar**: la oculta de las tarjetas y del grafo.
@@ -269,7 +273,9 @@ El tema y la variante se aplican al momento y se guardan en el navegador (cada n
 
 Los iconos de la interfaz son de línea, sencillos, y van dibujados en la propia página: se ven igual en cualquier sistema, sin depender de sus emojis.
 
-Tres pestañas: **Grafo** (la inicial), **PRs** y **Equipo** (esta, sin relación con las sesiones: ver arriba). El selector de periodo («Hoy», «Última hora»…) decide qué mensajes cuentan las flechas y qué sesiones cerradas tienen tarjeta.
+Tres pestañas: **Grafo** (la inicial), **PRs** y **Equipo** (esta, sin relación con las sesiones: ver arriba). Las flechas cuentan los mensajes de hoy (desde las 00:00), y solo las sesiones cerradas con actividad hoy tienen tarjeta.
+
+No hay avisos de confirmación (mensaje enviado, texto copiado, sesión movida…): el resultado se ve en la propia interfaz. Solo sale un aviso abajo cuando algo falla.
 
 - **Grafo**: las sesiones como nodos y el número de mensajes en cada sentido. Las flechas van del color de quien escribe y son algo más gruesas cuantos más mensajes hay. Si el último es de hace menos de 2 minutos, la flecha brilla y unos puntos avanzan por ella hacia el destinatario. Haz clic en una flecha para abrir el **chat** entre esas dos sesiones.
   - **Mover los nodos**: arrastra el círculo de una sesión a donde quieras; sus flechas y subagentes lo siguen. Al soltar se guardan las posiciones de todos los nodos de la pestaña, así que los demás ya no se recolocan solos, y las sesiones nuevas van a un hueco libre. El encuadre se ajusta al soltar para que quepa todo. Esc durante el arrastre lo cancela. **Recolocar** (botón pequeño abajo a la izquierda del grafo; sale si has movido algún nodo de la pestaña y pide dos clics) vuelve a la colocación automática de esa pestaña.
@@ -323,7 +329,7 @@ Tres pestañas: **Grafo** (la inicial), **PRs** y **Equipo** (esta, sin relació
   - El estado sale del transcript: lanzamiento (`Agent`), reanudación (`SendMessage` aceptado), hand-back, `task-notification` y el resultado de los agentes en primer plano. Lo complementan `subagents/agent-<id>.meta.json` (tipo) y la fecha de su `.jsonl` (última actividad). Los agentes de una ejecución anterior de la sesión (antes de un `claude -r`) no se muestran como activos.
   - **Chat entre dos sesiones** (clic en una flecha): toda su conversación, como un grupo de WhatsApp en el que eres observador (solo lectura). Cada burbuja lleva quién lo dice y a quién («A → B»), con su color, el resumen del mensaje en negrita y, debajo, la hora y si ha llegado: ✓ enviado y aún no recibido, ✓✓ entregado (al pasar el ratón, a qué hora y cuánto tardó), una señal de advertencia si no se pudo entregar.
     - **Formato común de los dos chats** (este y la conversación de una sesión): el nombre va dentro de la burbuja y la hora debajo del mensaje. Los mensajes seguidos del mismo remitente (menos de 5 min entre ellos) no repiten nombre ni avatar. Al cambiar de día sale un separador, como en WhatsApp: «Hoy», «Ayer», el día de la semana para 2 y 3 días atrás y, desde 4 días atrás, la fecha entera («2 de diciembre de 2026»). Al subir, el día de lo que estás leyendo queda flotando arriba (salvo si es hoy).
-    - Sale el historial completo. La cabecera dice cuántos mensajes hay en total y cuántos en el periodo elegido, que son los que cuentan las flechas.
+    - Sale el historial completo. La cabecera dice cuántos mensajes hay en total y cuántos son de hoy, que son los que cuentan las flechas.
     - Los mensajes largos salen recortados, con «Leer más» (desplegarlo en un chat lo despliega también en el otro). «Copiar» (al pasar el ratón) copia el texto. Se actualiza en vivo.
     - La flecha de la conversación abierta queda resaltada. Se cierra con ✕, Esc o volviendo a hacer clic en la flecha. Abrir la conversación de una sesión o un subagente lo cierra.
 - **Rama git**: aparece en cada tarjeta. Se lee en vivo de `.git/HEAD` del cwd de la sesión. Los cambios de rama salen en la conversación de la sesión.

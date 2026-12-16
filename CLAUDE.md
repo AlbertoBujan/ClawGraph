@@ -59,7 +59,8 @@ Quien abre la página puede escribir en sesiones de Claude (que ejecutan comando
 - Imágenes: `POST /api/upload` recibe el binario (máx. 10 MB, antes de leer JSON), decide el tipo por la cabecera del fichero (`image_ext`), nunca por el `Content-Type` ni un nombre del cliente, y crea el fichero con nombre propio `O_EXCL` y modo 0600. `GET /api/image` solo sirve nombres que casan con `IMAGE_NAME_RE` dentro de esa carpeta.
 - `access()`: acceso local solo desde loopback **y** con `Host` localhost (anti DNS rebinding); en modo `--remote`, con la cookie de la clave (comparada con `hmac.compare_digest`).
 - Los POST además validan `Origin` y `X-CG-Token` (aleatorio en cada arranque). Un endpoint POST nuevo hay que añadirlo a la lista blanca de `do_POST`.
-- Las acciones sobre el sistema (abrir terminal, elegir carpeta, abrir enlaces) solo con acceso `local`, y las rutas se toman del servidor, nunca del cliente.
+- Las acciones sobre el sistema (abrir terminal, abrir enlaces) solo con acceso `local`, y las rutas se toman del servidor, nunca del cliente.
+- `GET /api/dirs` (selector de carpetas de «Nueva sesión») recibe la ruta del cliente, pero solo devuelve nombres de subcarpetas, nunca ficheros ni contenido, y solo con acceso `local`.
 - Merge: `gh pr merge --match-head-commit <sha>`, nunca `--admin`, y solo para repos de sesiones abiertas.
 
 ## Lanzadores

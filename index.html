@@ -552,6 +552,28 @@
   .setbtn { margin-left: auto; background: transparent; border: 1px solid var(--border2); color: var(--muted); border-radius: 7px; width: 30px; height: 28px; display: grid; place-items: center; cursor: pointer; font-size: 16px; padding: 0; }
   .setbtn:hover { color: var(--text); border-color: var(--muted); }
   .launchbtn.big { padding: 7px 14px; margin-left: 10px; }
+  .launchbtn.newbtn { padding: 4px 7px; display: grid; place-items: center; }
+  .launchbtn.newbtn .pi { width: 16px; height: 16px; }
+  .modal.newm { width: min(640px, 94vw); max-height: 88vh; display: flex; flex-direction: column; }
+  /* selector de carpetas propio (openDirPicker) */
+  .fpick { display: flex; flex-direction: column; gap: 8px; min-height: 0; max-width: 620px; padding: 0 3px 3px 0; }
+  .fppath { display: flex; gap: 6px; }
+  .fppath input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px; }
+  .fpbody { display: flex; gap: 10px; height: min(380px, 50vh); min-height: 0; }
+  .fpplaces { flex: none; width: 160px; display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+  .fpplaces button { display: flex; align-items: center; gap: 6px; text-align: left; background: transparent; border: 1px solid transparent; color: var(--muted); padding: 5px 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; overflow: hidden; }
+  .fpplaces button:hover, .fpplaces button.on { background: var(--panel2); color: var(--text); }
+  .fpplaces button > span { overflow: hidden; text-overflow: ellipsis; }
+  .fpplaces button > .pi { flex: none; }
+  .fplist { flex: 1; min-width: 0; overflow: auto; border: 1px solid var(--border2); border-radius: 8px; background: var(--bg); padding: 4px; }
+  .fprow { display: flex; align-items: center; gap: 7px; padding: 4px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+  .fprow:hover { background: var(--panel2); }
+  .fprow > .pi { color: var(--muted); flex: none; }
+  .fprow .nm { overflow: hidden; text-overflow: ellipsis; }
+  .fprow .br { margin-left: auto; flex: none; display: flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: 11px; color: #c9b8ff; padding-left: 10px; }
+  .fpnote { color: var(--faint); padding: 10px; font-size: 12px; }
+  .fpfoot { display: flex; gap: 12px; align-items: center; }
+  .fpfoot input[type=text] { flex: 1; min-width: 0; }
   .modal .rlist { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; margin-bottom: 12px; }
   .modal .rlist label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
   .modal .rlist label:hover { border-color: var(--border2); }
@@ -622,7 +644,8 @@
   .smrow .sa .go:disabled { opacity: .45; cursor: default; }
   .modal input.smin { padding: 3px 7px; }
   .modal .smrow input.rn { max-width: 320px; }
-  .smform { overflow: auto; max-width: 620px; }
+  /* el hueco a la derecha y abajo deja sitio al «hundido» de los botones del tema retro (translate 1px): sin él, al pulsar Arrancar salían barras de scroll, el botón se movía bajo el ratón y el clic se perdía */
+  .smform { overflow: auto; max-width: 620px; padding: 0 3px 3px 0; }
   .card .t .favst { color: var(--warn); flex: none; margin-right: -4px; }
   /* menú ⋮ de las tarjetas (flotante, fuera de la tarjeta: las tarjetas se repintan en cada consulta) */
   .card .t .kebab { flex: none; width: 20px; height: 20px; margin: -2px -6px -2px -4px; border-radius: 5px; background: transparent; border: 1px solid transparent; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 16px; padding: 0; font-weight: 700; }
@@ -780,7 +803,7 @@
   [data-theme=retro] .launchbtn:hover { background: color-mix(in srgb, var(--accent) 78%, #fff); }
   [data-theme=retro] :is(button, .thopt):active:not(:disabled) { box-shadow: inset 2px 2px 0 rgba(0,0,0,.5) !important; transform: translate(1px, 1px); }
   /* campos de texto hundidos */
-  [data-theme=retro] :is(select, input[type=search], input[type=text], textarea, .composer textarea, .tadd input, .menucard .mfree input) {
+  [data-theme=retro] :is(select, input[type=search], input[type=text], textarea, .composer textarea, .tadd input, .menucard .mfree input, .fplist) {
     border: 2px solid #000 !important; box-shadow: inset 2px 2px 0 rgba(0,0,0,.55), inset -2px -2px 0 rgba(255,255,255,.08); background-color: color-mix(in srgb, var(--bg) 70%, #000); }
   [data-theme=retro] :is(input, textarea, select):focus { outline: 2px solid var(--accent); outline-offset: 0; }
   [data-theme=retro] .composer textarea { caret-color: var(--accent); }
@@ -973,19 +996,13 @@ requestAnimationFrame(() => {
   <header>
     <div class="brand"><div class="logo">✱</div>ClawGraph</div>
     <div class="live" id="live" data-i18n-t title="Conectando…"><span class="dot"></span><span id="liveTxt"></span></div>
+    <button class="launchbtn newbtn" id="newBtn" data-i18n-t title="Arrancar una sesión nueva de Claude Code" aria-label="+"><svg class="pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <div class="seg" id="viewSeg">
       <button data-v="graph" class="on"><span data-i18n>Grafo</span><span class="vbusy" id="graphBusy"></span></button>
       <button data-v="prs">PRs</button>
       <button data-v="team" data-i18n-t title="¿Está trabajando cada persona del equipo y en qué? (actividad en GitHub)"><span data-i18n>Equipo</span><span class="vbadge" id="teamBadge"></span></button>
     </div>
     <button class="launchbtn" id="launchBtn" data-i18n-t title="Abrir, organizar (favoritas, carpetas, nombres) y arrancar sesiones de Claude Code"><svg class="pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg> <span data-i18n>Sesiones</span></button>
-    <select id="range" data-i18n-t title="Periodo">
-      <option value="900000" data-i18n>Últimos 15 min</option>
-      <option value="3600000" data-i18n>Última hora</option>
-      <option value="14400000" data-i18n>Últimas 4 h</option>
-      <option value="today" selected data-i18n>Hoy</option>
-      <option value="all" data-i18n>Todo</option>
-    </select>
     <button class="setbtn" id="settingsBtn" data-i18n-t title="Ajustes" aria-label="Ajustes"></button>
   </header>
 
@@ -1047,7 +1064,7 @@ const EXT_COLOR = '#5d6579';
 
 const S = {
   seq: 0, sessions: {}, events: [], ready: false, connected: false,
-  view: 'graph', range: 'today', colors: {}, nextColor: 0, now: Date.now(),
+  view: 'graph', colors: {}, nextColor: 0, now: Date.now(),
   convSid: null, convOpen: false, attach: {}, convMode: 'chat', convLimit: 250, token: '__CG_TOKEN__', pendingSent: {},
 };
 
@@ -1105,6 +1122,10 @@ const ICONS = {
   menu:      '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
   check:     '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   terminal:  '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15H17"/>',
+  up:        '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  home:      '<path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/>',
+  drive:     '<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M5 13l2.5-8h9L19 13M7 16.5h.01"/>',
+  branch:    '<circle cx="6" cy="5.5" r="2"/><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7.5v9M18 10c0 4-6 3.5-11 7"/>',
 };
 const ICON_ATTR = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 // en HTML: del tamaño y color del texto. cls «off»: atenuado (la estrella, sin relleno)
@@ -1277,11 +1298,8 @@ function build() {
   return items;
 }
 
-function rangeStart() {
-  if (S.range === 'all') return 0;
-  if (S.range === 'today') { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
-  return S.now - Number(S.range);
-}
+// el periodo que cuentan las flechas y las tarjetas de sesiones cerradas: hoy, desde las 00:00
+function rangeStart() { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
 
 function involved(it) { return it.type === 'msg' ? [it.from, it.to] : [it.session]; }
 
@@ -1366,8 +1384,7 @@ $('cardMenu').addEventListener('click', (e) => {
 });
 async function openTerminal(sid) {
   const d = await postJSON('/api/terminal', { sid }).catch(() => ({ ok: false, error: t('Servidor desconectado') }));
-  if (d.ok) toast(t('Terminal abierta en {dir}', { dir: shortCwd(S.sessions[sid]?.curCwd || S.sessions[sid]?.cwd || '') }));
-  else toast(d.error || t('No se ha podido abrir la terminal'), true);
+  if (!d.ok) toast(d.error || t('No se ha podido abrir la terminal'), true);
 }
 // fuera del menú, Esc o desplazar las tarjetas: se cierra
 document.addEventListener('mousedown', (e) => { if (S.cardMenu && !e.target.closest('#cardMenu, [data-cmenu]')) closeCardMenu(); }, true);
@@ -1710,9 +1727,7 @@ async function gtPost(body) {
   return d;
 }
 async function gtAssign(sid, tab) {
-  const prev = gtabOf(sid);
-  const d = await gtPost({ action: 'assign', sid, tab: tab || null });
-  if (d) toast(tab ? t('«{name}» → pestaña «{tab}»', { name: sessionName(sid), tab: gtabName(tab) }) : t('«{name}» sale de «{tab}»: solo estará en «Todas»', { name: sessionName(sid), tab: gtabName(prev) }));
+  await gtPost({ action: 'assign', sid, tab: tab || null });
 }
 // barra de pestañas: no se repinta mientras se escribe un nombre (perdería el cursor)
 function isWorking(s) { return !!s && (s.status === 'busy' || s.status === 'shell'); }
@@ -1906,9 +1921,8 @@ $('gtabs').addEventListener('click', async (e) => {
   if ((b = cl('[data-gtrm]'))) {
     e.stopPropagation();
     if (!gtSure('rm:' + b.dataset.gtrm)) return;
-    const id = b.dataset.gtrm, name = gtabName(id);
-    const d = await gtPost({ action: 'rmtab', id });
-    if (d) { toast(d.moved ? (d.moved === 1 ? t('Pestaña «{name}» borrada: su sesión sigue en «Todas»', { name }) : t('Pestaña «{name}» borrada: sus {n} sesiones siguen en «Todas»', { name, n: d.moved })) : t('Pestaña «{name}» borrada', { name })); setGtab('all'); }
+    const d = await gtPost({ action: 'rmtab', id: b.dataset.gtrm });
+    if (d) setGtab('all');
     return;
   }
   if (cl('[data-gtadd]')) {
@@ -2158,7 +2172,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   const cp = e.target.closest?.('.ccopy');
-  if (cp) { const tx = cp.closest('.cbub')?.querySelector('.ctext'); if (tx) { navigator.clipboard?.writeText(tx.innerText); toast(t('Texto copiado')); } }
+  if (cp) { const tx = cp.closest('.cbub')?.querySelector('.ctext'); if (tx) { navigator.clipboard?.writeText(tx.innerText); } }
 });
 function chatTick(m) {
   const to = esc(sessionName(m.to)), hm = (t) => new Date(t).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
@@ -2171,13 +2185,13 @@ function renderChat() {
   const C = S.chat; if (!C) return;
   const msgs = chatMsgs();
   const names = [C.a, C.b].map(sessionName), t0 = rangeStart(), inRange = msgs.filter(m => (m.ts || 0) >= t0).length;
-  const sig = names.join('|') + '|' + inRange + '|' + S.range + '|' + dayLabel(Date.now()) + '|' + [...MSG_OPEN].join(',') + '|' + msgs.map(m => m.key + m.status).join(',');
+  const sig = names.join('|') + '|' + inRange + '|' + dayLabel(Date.now()) + '|' + [...MSG_OPEN].join(',') + '|' + msgs.map(m => m.key + m.status).join(',');
   if (sig === C.sig) return;
   C.sig = sig;
   const who = (id) => `<b class="cn" style="--c:${colorOf(id)}">${esc(sessionName(id))}</b>`;
   $('chatHead').innerHTML = `<div class="agt1"><span class="cavs"><i style="--c:${colorOf(C.a)}">${esc(initial(names[0]))}</i><i style="--c:${colorOf(C.b)}">${esc(initial(names[1]))}</i></span>
       <span class="ctitle">${t('{a} <span class="amp">y</span> {b}', { a: who(C.a), b: who(C.b) })}</span><button class="x" id="chatX" title="${t('Cerrar (Esc)')}">✕</button></div>
-    <div class="agmeta"><span>${msgs.length === 1 ? t('{n} mensaje en total', { n: msgs.length }) : t('{n} mensajes en total', { n: msgs.length })}${inRange !== msgs.length ? ' · ' + t('{n} en el periodo «{periodo}» (lo que cuentan las flechas)', { n: inRange, periodo: esc($('range').selectedOptions[0]?.textContent || '') }) : ''}</span><span>${pi('eye')} ${t('eres observador: solo lectura')}</span></div>`;
+    <div class="agmeta"><span>${msgs.length === 1 ? t('{n} mensaje en total', { n: msgs.length }) : t('{n} mensajes en total', { n: msgs.length })}${inRange !== msgs.length ? ' · ' + t('{n} hoy (lo que cuentan las flechas)', { n: inRange }) : ''}</span><span>${pi('eye')} ${t('eres observador: solo lectura')}</span></div>`;
   $('chatX').onclick = closeChat;
   const body = $('chatBody');
   const atEnd = body.scrollHeight - body.scrollTop - body.clientHeight < 80;
@@ -2657,7 +2671,7 @@ function renderComposer(s) {
     el.className = 'composer off';
     el.innerHTML = `<div class="offmsg">${t('Esta sesión no corre dentro de tmux, así que aquí solo puedes leerla. Para poder responder desde aquí, cierra Claude en su terminal (<code>/exit</code>) y retómala en la misma terminal con:')}<br>
       <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><code id="resumeCmd">${esc(cmd)}</code><button class="more" style="margin:0" id="copyResume">${t('Copiar')}</button></div></div>`;
-    $('copyResume').onclick = () => { navigator.clipboard?.writeText(cmd); toast(t('Comando copiado')); };
+    $('copyResume').onclick = () => { navigator.clipboard?.writeText(cmd); };
     return;
   }
   el.className = 'composer';
@@ -3069,7 +3083,7 @@ async function sendToSession(payload) {
     const r = await fetch('/api/send', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CG-Token': S.token }, body: JSON.stringify({ sid: S.convSid, ...payload }) });
     const d = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
     if (d.ok && d.dialog) applyScreen(S.convSid, d);  // el comando ha abierto un selector: se ve ya
-    else toast(d.ok ? (payload.interrupt ? t('Interrumpido') : payload.key ? t('Tecla {k} enviada', { k: payload.key }) : t('Mensaje enviado')) : t('No se pudo enviar: {e}', { e: d.error || r.status }), !d.ok);
+    else if (!d.ok) toast(t('No se pudo enviar: {e}', { e: d.error || r.status }), true);
     pollSoon();
     if (S.convMode === 'term') setTimeout(() => refreshPane(true), 350);
     return d.ok;
@@ -3206,7 +3220,7 @@ function openMerge(repo, num) {
     const d = await postJSON('/api/merge', { repo, number: pr.number, method, headOid: pr.headOid, deleteBranch: $('mDel').checked });
     $('mCancel').disabled = false;
     if (d.ok) {
-      closeModal(); toast(t('#{n} mergeada en {b}', { n: pr.number, b: pr.base }));
+      closeModal();
       // el muñeco de las sesiones de ese repo lo celebra (momento «merged»)
       S.mergedAt ||= {};
       for (const x of Object.values(S.sessions)) if (x.repo === repo) S.mergedAt[x.id] = Date.now();
@@ -3233,14 +3247,13 @@ function openRename(sid) {
     if (!d.ok) { $('rnGo').disabled = false; $('rnErr').style.display = ''; $('rnErr').textContent = d.error || t('No se ha podido guardar'); return; }
     if (S.sessions[sid]) { if (d.alias) S.sessions[sid].alias = d.alias; else delete S.sessions[sid].alias; }
     closeModal(); render();
-    toast(d.alias ? t('Ahora se llama «{n}»', { n: d.alias }) : t('Vuelve a llamarse «{n}»', { n: s.name }));
   };
   $('rnGo').onclick = () => save(inp.value);
   $('rnCancel').onclick = closeModal;
   if ($('rnReset')) $('rnReset').onclick = () => save('');
   inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(inp.value); } };
 }
-function closeModal() { $('modalbg').classList.remove('show'); $('modal').classList.remove('wide', 'setm', 'chgm'); }
+function closeModal() { $('modalbg').classList.remove('show'); $('modal').classList.remove('wide', 'setm', 'chgm', 'newm'); }
 
 // ---------- cambios sin commitear: clic en el contador de la tarjeta (changesBadge) ----------
 // GET /api/changes?sid= (git status + git diff --numstat HEAD en la carpeta de la sesión, que pone el servidor).
@@ -3285,7 +3298,8 @@ async function openChanges(sid) {
 // ---------- «Sesiones»: abrir, organizar (favoritas, carpetas, nombres) y arrancar ----------
 // El servidor da el índice (GET /api/sessions: conversaciones recientes + las favoritas, en carpetas o archivadas)
 // y guarda la organización (POST /api/library). Los nombres son los mismos alias que el lápiz de las tarjetas.
-// SM.view: all | open | fav | none | archived | new | f:<id de carpeta>
+// SM.view: all | open | fav | recent | none | archived | new | f:<id de carpeta>
+const SM_RECENT = 10;  // sesiones en «Recientes»
 const SM = { view: 'all', q: '', data: null, rn: null, newFolder: null, dirs: null, reopening: {}, liveSig: '' };
 // sesiones que se están arrancando o reabriendo (pueden ser varias a la vez: «Sesiones» sigue abierta para lanzar más)
 S.launches = [];
@@ -3299,6 +3313,7 @@ function smRows(view) {
   const vis = all.filter(r => !r.archived || live(r));
   if (view === 'open') return vis.filter(live);
   if (view === 'fav') return vis.filter(r => fav.has(r.id));
+  if (view === 'recent') return [...vis].sort((a, b) => b.mtime - a.mtime).slice(0, SM_RECENT);  // las últimas en usarse
   if (view === 'none') return vis.filter(r => !lib.placement[r.id]);
   if (view.startsWith('f:')) return vis.filter(r => lib.placement[r.id] === view.slice(2));
   return vis;
@@ -3342,6 +3357,7 @@ function smRender() {
         ${it('all', t('Todas'))}
         ${it('open', '<span class="dotl"></span>' + t('Abiertas'))}
         ${it('fav', `<span class="favc">${pi('star')}</span>${t('Favoritas')}`, '', 'data-drop="__fav"')}
+        ${it('recent', `${pi('clock')} ${t('Recientes')}`)}
         <div class="h">${t('Carpetas')}<button data-smmkdir="1" title="${t('Nueva carpeta')}">+</button></div>
         ${SM.newFolder !== null ? `<div class="it edit"><input type="text" class="smin" id="smNewFolder" maxlength="40" placeholder="${t('Nombre de la carpeta')}"></div>` : ''}
         ${folders.map(fitem).join('')}
@@ -3362,6 +3378,7 @@ function smTitle() {
   if (v === 'all') return t('Todas las sesiones');
   if (v === 'open') return t('Abiertas ahora');
   if (v === 'fav') return pi('star') + ' ' + t('Favoritas');
+  if (v === 'recent') return pi('clock') + ' ' + t('Recientes');
   if (v === 'none') return t('Sin carpeta');
   if (v === 'archived') return pi('archive') + ' ' + t('Archivadas');
   const f = smLib().folders.find(x => x.id === v.slice(2));
@@ -3393,7 +3410,8 @@ function smList() {
   const q = SM.q.trim().toLowerCase();
   let rows = smRows(SM.view);
   if (q) rows = rows.filter(r => [smName(r), r.title, r.cwd, r.branch, r.repo, fname[lib.placement[r.id]], r.id].some(x => String(x || '').toLowerCase().includes(q)));
-  rows = [...rows].sort((a, b) => (+!!(S.sessions[b.id]?.live || b.live) - +!!(S.sessions[a.id]?.live || a.live)) || (b.mtime - a.mtime));
+  // abiertas primero, salvo en «Recientes», que va solo por la última vez que se usaron
+  rows = [...rows].sort((a, b) => (SM.view === 'recent' ? 0 : (+!!(S.sessions[b.id]?.live || b.live) - +!!(S.sessions[a.id]?.live || a.live))) || (b.mtime - a.mtime));
   const folderSel = (r) => `<select data-smmv="${esc(r.id)}" title="${t('Mover a una carpeta')}">
       <option value="">${t('Sin carpeta')}</option>${smFolders().map(f => `<option value="${esc(f.id)}" ${lib.placement[r.id] === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`;
   const row = (r) => {
@@ -3420,7 +3438,7 @@ function smList() {
     : SM.view === 'fav' ? t('Aún no tienes favoritas: marca la estrella {icon} de una sesión.', { icon: pi('star', 'off') })
     : SM.view.startsWith('f:') ? t('Carpeta vacía. Arrastra sesiones aquí o elige la carpeta en su desplegable.')
     : SM.view === 'archived' ? t('No hay sesiones archivadas.') : SM.view === 'open' ? t('No hay sesiones abiertas.') : t('No hay conversaciones.');
-  const more = SM.data && SM.data.total > SM.data.max && !['fav', 'archived', 'open'].includes(SM.view) && !SM.view.startsWith('f:')
+  const more = SM.data && SM.data.total > SM.data.max && !['fav', 'recent', 'archived', 'open'].includes(SM.view) && !SM.view.startsWith('f:')
     ? `<div class="hint0">${t('Se listan las {max} conversaciones más recientes (de {total}), además de las favoritas, las que están en carpetas y las archivadas.', { max: SM.data.max, total: SM.data.total })}</div>` : '';
   el.innerHTML = rows.length ? rows.map(row).join('') + more : `<div class="empty">${empty}</div>`;
   const ri = el.querySelector('[data-rnsess]'); if (ri) { ri.focus(); ri.select(); }
@@ -3442,11 +3460,9 @@ async function smFolderName(input) {
   smRender();
 }
 async function smMove(sid, folder) {
-  if (folder === '__fav') { if (!smLib().favorites.includes(sid) && await smLibrary({ action: 'fav', sid, on: true })) toast(t('Añadida a favoritas')); return smShown() && smRender(); }
+  if (folder === '__fav') { if (!smLib().favorites.includes(sid)) await smLibrary({ action: 'fav', sid, on: true }); return smShown() && smRender(); }
   if ((smLib().placement[sid] || '') === folder) return;
-  if (await smLibrary({ action: 'move', sid, folder: folder || null })) {
-    toast(folder ? t('Movida a «{name}»', { name: smLib().folders.find(f => f.id === folder)?.name }) : t('Movida a «Sin carpeta»'));
-  }
+  await smLibrary({ action: 'move', sid, folder: folder || null });
   if (smShown()) smRender();
 }
 // clics, teclas y arrastre dentro del gestor (el modal se reescribe entero, así que se delega en él)
@@ -3458,9 +3474,8 @@ $('modal').addEventListener('click', async (e) => {
   if ((b = cl('[data-smfrm]'))) {
     e.stopPropagation();
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = t('¿Borrar?'); b.classList.add('sure'); setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.innerHTML = pi('trash'); b.classList.remove('sure'); } }, 3000); return; }
-    const f = smLib().folders.find(x => x.id === b.dataset.smfrm);
     const d = await smLibrary({ action: 'rmfolder', id: b.dataset.smfrm });
-    if (d) { toast(d.moved === 1 ? t('Carpeta «{name}» borrada: su sesión pasa a «Sin carpeta»', { name: f?.name }) : d.moved ? t('Carpeta «{name}» borrada: sus {n} sesiones pasan a «Sin carpeta»', { name: f?.name, n: d.moved }) : t('Carpeta «{name}» borrada', { name: f?.name })); if (SM.view === 'f:' + b.dataset.smfrm) SM.view = 'all'; smRender(); }
+    if (d) { if (SM.view === 'f:' + b.dataset.smfrm) SM.view = 'all'; smRender(); }
     return;
   }
   if (cl('[data-smmkdir]')) { SM.newFolder = ''; SM.rn = null; return smRender(); }
@@ -3509,21 +3524,37 @@ $('modal').addEventListener('drop', (e) => {
   e.preventDefault(); d.classList.remove('drop'); smMove(sid, d.dataset.drop);
 });
 
-// formulario de «+ Nueva sesión» (dentro del gestor)
-async function smNewForm(m) {
-  m.innerHTML = `<div class="smbar"><span class="vt">${t('Nueva sesión')}</span></div><div class="sub">${t('Cargando carpetas recientes…')}</div>`;
+// formulario de «Nueva sesión»: en el gestor (vista «new») y suelto, con el botón «+» de la cabecera (standalone)
+function dirName(p) { return (p || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop().slice(0, 40); }  // nombre por defecto: el de la carpeta
+function openNewSession() {
+  SM.lastFolder = null;
+  $('modal').classList.add('newm');
+  $('modalbg').classList.add('show');
+  newSessionForm($('modal'), true);
+}
+function smNewForm(m) { return newSessionForm(m, false); }
+async function newSessionForm(m, standalone) {
+  const head = standalone
+    ? `<div class="smhead"><h3>${t('Nueva sesión')}</h3><button class="x" id="lClose" title="${t('Cerrar (Esc)')}">✕</button></div>`
+    : `<div class="smbar"><span class="vt">${t('Nueva sesión')}</span></div>`;
+  m.innerHTML = `${head}<div class="sub" id="lLoading">${t('Cargando carpetas recientes…')}</div>`;
+  if ($('lClose')) $('lClose').onclick = closeModal;
   if (!SM.dirs) { try { SM.dirs = (await (await fetch('/api/launchables', { cache: 'no-store' })).json()).dirs || []; } catch (e) { SM.dirs = []; } }
-  if (SM.view !== 'new' || !$('smMain')) return;
+  if (!$('lLoading') || !m.contains($('lLoading'))) return;  // ya han cerrado o cambiado de vista
   const dirs = SM.dirs, lib = smLib();
   const opt = (d) => `<option value="${esc(d.cwd)}">${esc(d.repo || shortCwd(d.cwd))}${d.branch ? ' · ' + esc(d.branch) : ''} · ${t('hace {d}', { d: fmtDur(Date.now() - d.lastUsed) })}</option>`;
-  m.innerHTML = `<div class="smbar"><span class="vt">${t('Nueva sesión')}</span></div>
+  m.innerHTML = `${head}
     <div class="smform">
-    <div class="sub">${t('Se abre dentro de tmux, así que la verás aquí y podrás escribirle desde su conversación. Para retomar una conversación anterior, búscala en las listas y pulsa {icon} Reabrir.', { icon: pi('reload') })}</div>
+    <div class="sub">${standalone
+      ? t('Se abre dentro de tmux, así que la verás aquí y podrás escribirle desde su conversación. Para retomar una conversación anterior, ábrela en Sesiones y pulsa {icon} Reabrir.', { icon: pi('reload') })
+      : t('Se abre dentro de tmux, así que la verás aquí y podrás escribirle desde su conversación. Para retomar una conversación anterior, búscala en las listas y pulsa {icon} Reabrir.', { icon: pi('reload') })}</div>
     <div class="field"><label class="t">${t('Carpeta de trabajo')}</label>
       <div class="ldirrow"><select id="lDir">${dirs.map(opt).join('')}<option value="__other">${t('Otra carpeta…')}</option></select>
-        ${S.picker ? `<button type="button" class="tbtn" id="lPick" title="${S.terminal === 'wsl' ? t('Abrir el selector de carpetas de Windows (también llega a \\\\wsl.localhost\\…)') : t('Abrir el selector de carpetas de tu escritorio')}">${pi('folder')} ${t('Elegir carpeta…')}</button>` : ''}</div>
+        ${S.local ? `<button type="button" class="tbtn" id="lPick" title="${t('Buscar la carpeta navegando por el disco')}">${pi('folder')} ${t('Elegir carpeta…')}</button>` : ''}</div>
       <input type="text" id="lPath" placeholder="~/proyectos/mi-repo" style="display:none;margin-top:6px">
       <div class="hint" id="lDirHint"></div></div>
+    <div class="field"><label class="t">${t('Nombre')}</label>
+      <input type="text" id="lName" maxlength="40" autocomplete="off" placeholder="${t('Para reconocerla de un vistazo; un emoji delante ayuda')}"></div>
     <div class="field"><label class="t">${t('Conversación')}</label>
       <div class="modes">
         <label class="chk"><input type="radio" name="lMode" value="new" checked> ${t('Nueva')}</label>
@@ -3532,54 +3563,129 @@ async function smNewForm(m) {
     <div class="field"><label class="t">${t('Guardarla en')}</label>
       <select id="lFolder"><option value="">${t('Sin carpeta')}</option>${smFolders().map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select>
       <label class="chk" style="margin-top:6px"><input type="checkbox" id="lFav"> ${pi('star')} ${t('Añadirla a favoritas')}</label></div>
-    <div class="field"><label class="t">${t('Nombre (opcional)')}</label>
-      <input type="text" id="lName" maxlength="40" autocomplete="off" placeholder="${t('Para reconocerla de un vistazo; un emoji delante ayuda')}"></div>
-    <div class="field"><label class="t">${t('Primer mensaje (opcional)')}</label>
-      <textarea id="lPrompt" placeholder="${t('Por ejemplo: «revisa el estado de la rama y dime qué falta»')}"></textarea></div>
     <div id="lErr"></div>
     <div class="btns"><button class="btnmerge" id="lGo">${t('Arrancar')}</button></div></div>`;
+  if ($('lClose')) $('lClose').onclick = closeModal;
   const last = SM.lastFolder;
   if (last && lib.folders.some(f => f.id === last)) $('lFolder').value = last;
+  const cwdNow = () => $('lDir').value === '__other' ? $('lPath').value.trim() : $('lDir').value;
+  // el nombre sigue a la carpeta mientras no lo cambies tú (si lo tocas, se respeta)
+  let autoName = '';
+  const syncName = () => { const n = dirName(cwdNow()); if ($('lName').value === autoName) $('lName').value = n; autoName = n; };
   const sync = () => {
     const other = $('lDir').value === '__other';
     $('lPath').style.display = other ? '' : 'none';
     $('lDirHint').textContent = other ? '' : $('lDir').value;
+    syncName();
   };
   if (!dirs.length) $('lDir').value = '__other';
-  $('lDir').onchange = sync; sync();
-  // selector de carpetas del sistema (lo abre el servidor en este PC: la página no puede saber la ruta real)
-  if ($('lPick')) $('lPick').onclick = async () => {
-    const b = $('lPick'), label = b.innerHTML;
-    b.disabled = true; b.textContent = t('Elige la carpeta en la ventana que se ha abierto…');
-    const start = $('lDir').value === '__other' ? $('lPath').value.trim() : $('lDir').value;
-    const d = await postJSON('/api/pickdir', { start }).catch(() => ({ ok: false, error: t('Servidor desconectado') }));
-    if (!$('lPick')) return;
-    b.disabled = false; b.innerHTML = label;
-    if (d.ok) {
-      const known = [...$('lDir').options].some(o => o.value === d.path);
-      $('lDir').value = known ? d.path : '__other';
-      if (!known) $('lPath').value = d.path;
+  $('lDir').onchange = sync; $('lPath').oninput = syncName; sync();
+  // selector de carpetas propio (openDirPicker): tapa el formulario hasta que eliges o cancelas, sin perder lo escrito
+  if ($('lPick')) $('lPick').onclick = () => {
+    const form = m.querySelector('.smform');
+    form.style.display = 'none';
+    openDirPicker(m, cwdNow(), (path) => {
+      form.style.display = '';
+      if (!path) return;
+      const known = [...$('lDir').options].some(o => o.value === path);
+      $('lDir').value = known ? path : '__other';
+      if (!known) $('lPath').value = path;
       sync();
       $('lErr').innerHTML = '';
-    } else if (!d.cancelled) $('lErr').innerHTML = `<div class="errbox">${esc(d.error || t('Error'))}</div>`;
+    });
   };
+  $('lName').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('lGo').click(); } };
   $('lGo').onclick = async () => {
     const mode = document.querySelector('input[name=lMode]:checked').value;
-    const cwd = $('lDir').value === '__other' ? $('lPath').value.trim() : $('lDir').value;
-    const body = { cwd, mode, prompt: $('lPrompt').value.trim() || undefined };
+    const cwd = cwdNow();
     $('lGo').disabled = true; $('lGo').textContent = t('Arrancando…');
-    const d = await postJSON('/api/launch', body).catch(() => ({ ok: false, error: t('Servidor desconectado') }));
+    const d = await postJSON('/api/launch', { cwd, mode }).catch(() => ({ ok: false, error: t('Servidor desconectado') }));
+    if (!$('lGo')) return;
     $('lGo').disabled = false; $('lGo').textContent = t('Arrancar');
     if (!d.ok) { $('lErr').innerHTML = `<div class="errbox">${esc(d.error || t('Error'))}</div>`; return; }
     // carpeta, favorita y nombre se aplican cuando aparezca su id de sesión (checkLaunched)
     const alias = $('lName').value.trim() || null;
     S.launches.push({ name: d.tmuxSession, attach: d.attach, ts: Date.now(),
       folder: $('lFolder').value || null, fav: $('lFav').checked, alias, gtab: launchTab() });
-    // la ventana sigue abierta por si quieres arrancar más: se vacían nombre y primer mensaje
-    $('lName').value = ''; $('lPrompt').value = ''; $('lFav').checked = false;
-    $('lErr').innerHTML = `<div class="okbox">${alias ? t('Arrancando «{name}» en {dir}: aparecerá en las tarjetas en unos segundos. Puedes arrancar otra.', { name: esc(alias), dir: esc(shortCwd(cwd)) }) : t('Arrancando la sesión en {dir}: aparecerá en las tarjetas en unos segundos. Puedes arrancar otra.', { dir: esc(shortCwd(cwd)) })}</div>`;
     pollSoon();
+    // suelto: se cierra (su conversación se abre sola en cuanto aparece)
+    if (standalone) {
+      closeModal();
+      return;
+    }
+    // en el gestor sigue abierto por si quieres arrancar más: el nombre vuelve al de la carpeta
+    $('lName').value = autoName; $('lFav').checked = false;
+    $('lErr').innerHTML = `<div class="okbox">${alias ? t('Arrancando «{name}» en {dir}: aparecerá en las tarjetas en unos segundos. Puedes arrancar otra.', { name: esc(alias), dir: esc(shortCwd(cwd)) }) : t('Arrancando la sesión en {dir}: aparecerá en las tarjetas en unos segundos. Puedes arrancar otra.', { dir: esc(shortCwd(cwd)) })}</div>`;
   };
+}
+// selector de carpetas con el estilo de la app: GET /api/dirs (solo nombres de subcarpetas, solo desde este PC).
+// Un clic entra en la carpeta; «Usar esta carpeta» elige la que estás viendo. done(ruta) o done(null) al cancelar.
+const FP = { hidden: false };
+function openDirPicker(host, start, done) {
+  const box = document.createElement('div');
+  box.className = 'fpick';
+  box.innerHTML = `<div class="smbar"><span class="vt">${pi('folder')} ${t('Elegir carpeta')}</span></div>
+    <div class="fppath"><button type="button" class="tbtn" id="fpUp" title="${t('Subir a la carpeta de arriba')}">${pi('up')}</button>
+      <input type="text" id="fpPath" autocomplete="off" spellcheck="false" title="${t('Escribe o pega una ruta y pulsa Enter')}"></div>
+    <div class="fpbody"><nav class="fpplaces" id="fpPlaces"></nav><div class="fplist" id="fpList"></div></div>
+    <div class="fpfoot"><input type="text" id="fpFilter" autocomplete="off" placeholder="${t('Filtrar por nombre…')}">
+      <label class="chk"><input type="checkbox" id="fpHidden"${FP.hidden ? ' checked' : ''}> ${t('Mostrar ocultas')}</label></div>
+    <div id="fpErr"></div>
+    <div class="btns"><button class="cancel" id="fpCancel">${t('Cancelar')}</button><button class="btnmerge" id="fpOk" disabled>${t('Usar esta carpeta')}</button></div>`;
+  host.appendChild(box);
+  let cur = null, req = 0;
+  const q = (id) => box.querySelector('#' + id);
+  const close = (path) => { box.remove(); done(path); };
+  const placeLabel = (p) => p.id === 'home' ? t('Carpeta personal') : p.id === 'winhome' ? t('Windows: {name}', { name: p.name })
+    : p.id === 'drive' ? t('Unidad {name}', { name: p.name }) : t('Raíz (/)');
+  const placeIcon = (p) => p.id === 'drive' || p.id === 'root' ? 'drive' : 'home';
+  const paint = () => {
+    const f = q('fpFilter').value.trim().toLocaleLowerCase(LOCALE);
+    const rows = cur.dirs.filter(d => !f || d.name.toLocaleLowerCase(LOCALE).includes(f));
+    q('fpList').innerHTML = rows.length
+      ? rows.map(d => `<div class="fprow" data-fp="${esc(d.name)}" title="${esc(d.name)}">${pi('folder')}<span class="nm">${esc(d.name)}</span>${'branch' in d ? `<span class="br" title="${t('Repositorio git')}">${pi('branch')} ${esc(d.branch)}</span>` : ''}</div>`).join('')
+        + (cur.truncated && !f ? `<div class="fpnote">${t('Hay más carpetas: usa el filtro o escribe la ruta.')}</div>` : '')
+      : `<div class="fpnote">${f ? t('Ninguna carpeta contiene «{f}».', { f: esc(q('fpFilter').value.trim()) }) : t('No hay subcarpetas.')}</div>`;
+  };
+  const go = async (path) => {
+    const my = ++req;
+    q('fpErr').innerHTML = '';
+    const d = await fetch('/api/dirs?path=' + encodeURIComponent(path || '') + (FP.hidden ? '&hidden=1' : ''), { cache: 'no-store' })
+      .then(r => r.json()).catch(() => ({ ok: false, error: t('Servidor desconectado') }));
+    if (my !== req || !box.isConnected) return;
+    if (!d.ok) {
+      q('fpErr').innerHTML = `<div class="errbox">${esc(d.error || t('Error'))}</div>`;
+      if (cur) q('fpPath').value = cur.path;
+      else if (path) return go('');  // la carpeta de partida ya no existe: a la personal
+      return;
+    }
+    cur = d;
+    q('fpPath').value = d.path;
+    q('fpUp').disabled = !d.parent;
+    q('fpOk').disabled = false;
+    q('fpOk').title = d.path;
+    q('fpPlaces').innerHTML = d.places.map(p => `<button type="button" data-fpp="${esc(p.path)}" class="${p.path === d.path ? 'on' : ''}" title="${esc(p.path)}">${pi(placeIcon(p))}<span>${esc(placeLabel(p))}</span></button>`).join('');
+    q('fpFilter').value = '';
+    paint();
+    q('fpList').scrollTop = 0;
+    q('fpFilter').focus();
+  };
+  const sub = (name) => cur.path.replace(/\/+$/, '') + '/' + name;
+  q('fpList').onclick = (e) => { const r = e.target.closest('[data-fp]'); if (r && cur) go(sub(r.dataset.fp)); };
+  q('fpPlaces').onclick = (e) => { const b = e.target.closest('[data-fpp]'); if (b) go(b.dataset.fpp); };
+  q('fpUp').onclick = () => { if (cur?.parent) go(cur.parent); };
+  q('fpPath').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(q('fpPath').value.trim()); } };
+  q('fpFilter').oninput = () => { if (cur) paint(); };
+  // en el filtro: Enter entra en la primera que casa; borrar con el filtro vacío sube
+  q('fpFilter').onkeydown = (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); const r = q('fpList').querySelector('[data-fp]'); if (r) go(sub(r.dataset.fp)); }
+    else if (e.key === 'Backspace' && !q('fpFilter').value && cur?.parent) { e.preventDefault(); go(cur.parent); }
+  };
+  q('fpHidden').onchange = () => { FP.hidden = q('fpHidden').checked; go(cur ? cur.path : start); };
+  q('fpCancel').onclick = () => close(null);
+  q('fpOk').onclick = () => { if (cur) close(cur.path); };
+  box.closeFp = () => close(null);  // Esc
+  go(start);
 }
 // cuando una sesión arrancada desde «Nueva sesión» (o reabierta) ya tiene id: su carpeta, favorita, nombre y pestaña
 async function applyLaunchPrefs(w, sid) {
@@ -3607,11 +3713,9 @@ function checkLaunch(w) {
     done();
     applyLaunchPrefs(w, real.id);
     if (!convShown() || S.convSid.startsWith('tmux:')) openConv(real.id);
-    toast(t('Sesión lista: {name}. Para verla en tu terminal: {cmd}', { name: real.name, cmd: w.attach }));
   } else if (pseudo && !w.opened) {
     w.opened = true;
     openConv(pseudo.id);
-    toast(t('Claude está arrancando. Si pregunta algo (p. ej. si confías en la carpeta), contesta con los botones que salen en su conversación.'));
   } else if (!pseudo && Date.now() - w.ts > 60000) {
     done();
     if (w.sid) delete SM.reopening[w.sid];
@@ -3631,7 +3735,6 @@ async function reopenSession(sid) {
   // «Sesiones» sigue abierta (por si reabres más): su fila pasa a «Reabriendo…» y luego a «Abrir»
   S.launches.push({ name: d.tmuxSession, attach: d.attach, ts: Date.now(), gtab: launchTab(), sid });  // en la pestaña en la que estás
   pollSoon();
-  toast(t('Reabriendo «{name}»… aparecerá en unos segundos', { name: S.sessions[sid] ? sessionName(sid) : s.alias || s.name || cutTxt(s.title, 40) || sid.slice(0, 8) }));
 }
 async function archiveSession(sid, archived) {
   const d = await postJSON('/api/archive', { sid, archived }).catch(() => ({ ok: false, error: t('Servidor desconectado') }));
@@ -3642,7 +3745,6 @@ async function archiveSession(sid, archived) {
   render();
   const r = SM.data?.sessions.find(x => x.id === sid); if (r) r.archived = archived;
   if (smShown()) smRender();
-  toast(archived ? t('Sesión archivada: la tienes en «Sesiones» → «Archivadas»') : t('Sesión desarchivada'));
 }
 // ---------- compactar ----------
 function canCompact(s) { return s && s.live && !s.launching && s.pane && s.status === 'idle'; }
@@ -3666,7 +3768,7 @@ function compactSession(sid) {
     if (!canCompact(now)) { $('cErr').innerHTML = `<div class="errbox">${t('La sesión ya no está en espera; no se ha compactado.')}</div>`; return; }
     $('cGo').disabled = true; $('cGo').textContent = t('Compactando…');
     const d = await postJSON('/api/send', { sid, text: '/compact' });
-    if (d.ok) { closeModal(); toast(t('Compactando {name}…', { name: sessionName(s.id) })); }
+    if (d.ok) closeModal();
     else { $('cErr').innerHTML = `<div class="errbox">${esc(d.error || t('Error'))}</div>`; $('cGo').disabled = false; $('cGo').textContent = t('Compactar'); }
   };
 }
@@ -3689,11 +3791,12 @@ function closeSession(sid) {
   $('xGo').onclick = async () => {
     $('xGo').disabled = true; $('xGo').textContent = t('Cerrando…');
     const d = await postJSON('/api/shutdown', { action: 'now', sids: [sid] }).catch(() => ({ ok: false, error: t('Servidor desconectado') }));
-    if (d.ok && d.closed) { closeModal(); toast(t('{name} cerrada', { name: sessionName(sid) })); pollSoon(); }
+    if (d.ok && d.closed) { closeModal(); pollSoon(); }
     else { $('xErr').innerHTML = `<div class="errbox">${esc(d.ok ? t('No se ha podido cerrar: puede que ya estuviera cerrada.') : (d.error || t('Error')))}</div>`; $('xGo').disabled = false; $('xGo').textContent = t('Reintentar'); pollSoon(); }
   };
 }
 $('launchBtn').onclick = () => openSessions();
+$('newBtn').onclick = () => openNewSession();
 // Ajustes de la app. Tema: la interfaz entera (data-theme en <html>, «moderno» = sin atributo); se guarda por navegador
 // en localStorage 'cg.theme' y lo aplica un <script> en <head> antes de pintar, para que no parpadee al cargar.
 // Variantes: combinaciones de colores de un tema (data-variant en <html>; «base» = sin atributo), una guardada por tema en
@@ -3792,7 +3895,7 @@ function openSettings(sec) {
 $('settingsBtn').onclick = () => openSettings();
 document.addEventListener('click', (e) => {
   const lb = e.target.closest('[data-launch]');
-  if (lb) openSessions(lb.dataset.launch === 'new' ? 'new' : undefined);
+  if (lb) { if (lb.dataset.launch === 'new') openNewSession(); else openSessions(); }
   const cb = e.target.closest('[data-compact]');
   if (cb) { e.stopPropagation(); compactSession(cb.dataset.compact); }
   const km = e.target.closest('[data-cmenu]');
@@ -3805,7 +3908,11 @@ document.addEventListener('dblclick', (e) => { if (e.target.closest('[data-cmenu
 // el doble clic en el lápiz no debe abrir la conversación
 document.addEventListener('dblclick', (e) => { if (e.target.closest('[data-rename]')) e.stopPropagation(); }, true);
 $('modalbg').onclick = (e) => { if (e.target === $('modalbg')) closeModal(); };
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('modalbg').classList.contains('show')) closeModal(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !$('modalbg').classList.contains('show')) return;
+  const fp = $('modal').querySelector('.fpick'); if (fp) return fp.closeFp();  // Esc en el selector de carpetas: vuelve al formulario
+  closeModal();
+});
 $('prs').onclick = async (e) => {
   const mb = e.target.closest('.btnmerge'); if (mb && !mb.disabled) return openMerge(mb.dataset.repo, Number(mb.dataset.num));
   const rb = e.target.closest('button[data-refresh]');
@@ -4025,7 +4132,7 @@ async function poll() {
     if (sendLook) S.lookDirty = false;
     const d = await r.json();
     if (!bootDone) bootProgress(0.95, 1.5);  // datos recibidos: pintando
-    S.now = d.now; S.ready = d.ready; S.roots = d.roots; S.launcher = d.launcher; S.terminal = d.terminal || null; S.local = !!d.local; S.picker = !!d.picker; S.team = d.team || {}; S.exitAware = !!d.exitOnClose;
+    S.now = d.now; S.ready = d.ready; S.roots = d.roots; S.launcher = d.launcher; S.terminal = d.terminal || null; S.local = !!d.local; S.team = d.team || {}; S.exitAware = !!d.exitOnClose;
     if (!TM.loaded || (S.team.ver && S.team.ver !== TM.ver)) loadTeam();
     if (d.uiVersion) { S.uiVersion ??= d.uiVersion; $("updbar").classList.toggle("show", d.uiVersion !== S.uiVersion); }
     const reposJson = JSON.stringify(d.repos || {});
@@ -4432,7 +4539,7 @@ $('team').addEventListener('click', async (e) => {
   if ((b = q('#tRefresh'))) {
     b.disabled = true;
     const r = await teamPost({ op: 'refresh' });
-    if (r.ok) { S.team = { ...(S.team || {}), running: true, error: '', progress: t('empezando…') }; toast(t('Actualizando desde GitHub: tarda 15–25 min.')); }
+    if (r.ok) { S.team = { ...(S.team || {}), running: true, error: '', progress: t('empezando…') }; }
     else toast(r.error || t('No se ha podido actualizar.'), true);
     return renderTeam();
   }
@@ -4503,7 +4610,6 @@ function setView(v) {
   render();
   if (convShown() && S.convMode === 'term') refreshPane(true);
 }
-$('range').onchange = (e) => { S.range = e.target.value; render(); };
 // Las tarjetas se repintan cada pocos segundos y cambian de alto (fila «▶ …», preguntas pendientes),
 // así que el distintivo de la PR puede moverse bajo el ratón. Solo cuenta como clic en él si también
 // se pulsó sobre él; si no, es un clic normal en la tarjeta.
