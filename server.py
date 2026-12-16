@@ -16,6 +16,7 @@ Uso:
 """
 import argparse
 import glob
+import html
 import json
 import os
 import re
@@ -57,6 +58,9 @@ def model_label(mid):
 CMD_NAME_RE = re.compile(r"<command-name>(.*?)</command-name>", re.S)
 CMD_ARGS_RE = re.compile(r"<command-args>(.*?)</command-args>", re.S)
 CMD_OUT_RE = re.compile(r"<local-command-(stdout|stderr)>(.*?)(?:</local-command-(?:stdout|stderr)>|$)", re.S)
+# modo bash de Claude Code («!comando»): registros user sin origin, uno con la orden y otro con su salida
+BASH_IN_RE = re.compile(r"<bash-input>(.*?)(?:</bash-input>|$)", re.S)
+BASH_OUT_RE = re.compile(r"<bash-(stdout|stderr)>(.*?)(?:</bash-(?:stdout|stderr)>|$)", re.S)
 ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")
 
 
@@ -348,6 +352,17 @@ class Transcript:
         text = (content if isinstance(content, str) else blocks_text(content) or "").strip()
         # el orden de las etiquetas cambia con la versión: «<command-name>…» o, en las skills y comandos
         # de plugins (Claude Code 2.1), «<command-message>…</command-message><command-name>…»
+        if text.startswith("<bash-input>"):  # «!git status»: se muestra como un comando más, «! git status»
+            self.emit({"kind": "command", "ts": ts, "name": "!",
+                       "args": clip(html.unescape(BASH_IN_RE.match(text).group(1)).strip(), 2000)})
+            return True
+        if text.startswith(("<bash-stdout>", "<bash-stderr>")):
+            outs = {k: html.unescape(ANSI_RE.sub("", v)).strip() for k, v in BASH_OUT_RE.findall(text)}
+            out = "\n".join(x for x in (outs.get("stdout"), outs.get("stderr")) if x)
+            if out:
+                self.emit({"kind": "cmdout", "ts": ts, "text": clip(out, 6000),
+                           "error": bool(outs.get("stderr")) and not outs.get("stdout")})
+            return True
         name = CMD_NAME_RE.search(text) if text.startswith("<command-") else None
         if name:
             args = CMD_ARGS_RE.search(text)

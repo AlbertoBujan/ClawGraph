@@ -2350,11 +2350,13 @@ function llmBadge(s) {
 const CMD_SETTLE_MS = 6000;
 function settlePending() {
   for (const [sid, p] of Object.entries(S.pendingSent)) {
-    const want = norm(p.text).slice(0, 60);
+    // «!git status» llega como el comando «!» con argumentos «git status»: se comparan sin el espacio tras «!»
+    const nb = (x) => norm(x).replace(/^!\s*/, '!');
+    const want = nb(p.text).slice(0, 60);
     const cmd = p.text.trim().startsWith('/');
     const seen = S.events.some(e => e.session === sid && e.ts >= p.ts - 5000 && (
-      (e.kind === 'prompt' && norm(e.text).slice(0, 60) === want) ||
-      (e.kind === 'command' && norm((e.name + ' ' + (e.args || '')).trim()).slice(0, 60) === want) ||
+      (e.kind === 'prompt' && nb(e.text).slice(0, 60) === want) ||
+      (e.kind === 'command' && nb((e.name + ' ' + (e.args || '')).trim()).slice(0, 60) === want) ||
       // un comando «/» que Claude ya está atendiendo (por si su registro cambia de formato y no se reconoce)
       (cmd && (e.kind === 'atext' || e.kind === 'tool') && e.ts >= p.ts)));
     // un comando que abre un diálogo (/effort, /model…) no deja rastro hasta que lo cierras: el diálogo ya se ve abajo
