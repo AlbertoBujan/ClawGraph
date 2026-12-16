@@ -1,0 +1,21 @@
+CLAUDE.md
+  s_e8a9286d9690f7::t_0d602c83d7c3c6 43,62
+server.py
+  s_e8a9286d9690f7::t_d3a6d554432acf 64-65,634-635,732,790,1143-1152,1511-1519,1523
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "38aa66b5986c2af47e4fa60b134c084eb54d032a",
+  "prompts": {},
+  "sessions": {
+    "s_e8a9286d9690f7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa08a550-0839-45f2-9a20-3beb22eb1c1a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Alberto Buján <71450050+AlbertoBujan@users.noreply.github.com>"
+    }
+  }
+}
