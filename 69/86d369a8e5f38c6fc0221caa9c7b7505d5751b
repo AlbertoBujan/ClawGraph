@@ -1,0 +1,33 @@
+CLAUDE.md
+  s_22c00eb6c4b456::t_47bc0583b92385 21,59
+README.es.md
+  s_22c00eb6c4b456::t_477b32efc824bf 7,9-18,125,129,139-147,183,276,278,280,357-371
+README.md
+  s_22c00eb6c4b456::t_1dada3f2895d90 9,11-20,32
+docs/capturas/demo.py
+  s_22c00eb6c4b456::t_90a0808b58cf2a 1-530
+docs/frontend.md
+  s_22c00eb6c4b456::t_0b2166f1f31603 52,77-84
+idiomas.json
+  s_22c00eb6c4b456::t_39d1e8ae630ace 703-753,1456-1506,2209-2259
+index.html
+  s_22c00eb6c4b456::t_fc630ae05a84e6 557-613,853,858,860-868,1072,1100,1110-1114,1476-1484,1506-1523,3350,3945,3968-3973,3992,3997-4206,4210-4211,4448,4470-4471
+server.py
+  s_22c00eb6c4b456::t_1b1c6d93e1f6f9 2576-2625,3456,3526,3558-3560,3622
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6986d369a8e5f38c6fc0221caa9c7b7505d5751b",
+  "prompts": {},
+  "sessions": {
+    "s_22c00eb6c4b456": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bc32d7b1-ca93-4977-871e-26eaa6f139f0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Alberto Buján <71450050+AlbertoBujan@users.noreply.github.com>"
+    }
+  }
+}
