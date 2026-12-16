@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!--
+  Página de carga del lanzador de Windows (start.ps1). Se abre al instante, antes de que el servidor esté en marcha:
+  el lanzador la copia a %LOCALAPPDATA%\ClawGraph\ con el idioma, los colores del tema y, en el retro, sus fuentes
+  (en data:, porque una página file:// no puede cargar fuentes de otro fichero). No consulta al servidor ni salta a
+  la app: Chrome deja colgada cualquier petición o navegación de una página local a localhost (protección de la red
+  local, sin forma de dar permiso en una ventana --app). Cuando el servidor contesta, el lanzador abre la app en otra
+  ventana, invisible y encima de esta, con ?boot=<barra estimada>; cuando ha pintado, la muestra y cierra esta.
+  La barra avanza hacia el 40 % en 4 s con la misma curva que estima el lanzador (Get-BootEstimate): si cambias una,
+  cambia la otra. Es la misma tarjeta que #boot en index.html: si cambias una, cambia la otra.
+  Al pintar, el título pasa de «ClawGraph (cargando)» a «ClawGraph…»: el lanzador muestra entonces la ventana.
+-->
+<html lang="es" data-theme="__CG_THEME__">
+<head>
+<meta charset="utf-8">
+<title>ClawGraph (cargando)</title>
+<style>
+  /*__CG_FONTS__*/
+  :root { --bg: #0e1016; --panel: #151922; --border: #262c39; --text: #e7e9ef; --muted: #8a93a8; --accent: #d97757;
+    --arcade: "CG Arcade", monospace; --mono: "CG Pixel", monospace; }
+  /*__CG_LOOK__*/
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #boot { position: fixed; inset: 0; display: grid; place-items: center; }
+  #boot .bbox { box-sizing: border-box; width: 320px; height: 150px; display: flex; flex-direction: column; align-items: center;
+    padding-top: 18px; background: var(--panel); border: 1px solid var(--border); }
+  #boot .blogo { width: 48px; height: 48px; display: block; }
+  #boot .bname { margin-top: 4px; height: 26px; line-height: 26px; font-size: 16px; font-weight: 700; }
+  #boot .bbar { margin-top: 6px; width: 160px; height: 3px; background: var(--border); overflow: hidden; }
+  #boot .bbar i { display: block; width: 100%; height: 100%; background: var(--accent); transform-origin: left center; transform: scaleX(0);
+    transition: transform .3s cubic-bezier(.15, .7, .3, 1); will-change: transform; }
+  #boot .btxt { margin-top: 9px; font-size: 12px; color: var(--muted); }
+  [data-theme=retro] #boot .bbox { border-width: 2px; padding-top: 17px; }
+  [data-theme=retro] #boot .bname { font-family: var(--arcade); font-size: 13px; font-weight: 400; letter-spacing: 0; }
+  [data-theme=retro] #boot .btxt { font-family: var(--mono); font-size: 17px; margin-top: 6px; }
+  [data-theme=retro] #boot .bbar { height: 6px; }
+  [data-theme=retro] #boot .bbar i { transition-timing-function: steps(12, end); }
+</style>
+</head>
+<body>
+<div id="boot"><div class="bbox"><svg class="blogo" viewBox="0 0 256 256" aria-hidden="true"><rect x="8" y="8" width="240" height="240" rx="56" fill="#d97757"/><g stroke="#1a0f0a" stroke-width="22" stroke-linecap="round"><path d="M128 58v140"/><path d="M67.4 93l121.2 70"/><path d="M67.4 163l121.2-70"/></g><g fill="#1a0f0a"><circle cx="128" cy="58" r="21"/><circle cx="128" cy="198" r="21"/><circle cx="67.4" cy="93" r="21"/><circle cx="188.6" cy="163" r="21"/><circle cx="67.4" cy="163" r="21"/><circle cx="188.6" cy="93" r="21"/></g><circle cx="128" cy="128" r="24" fill="#f3e6dd" stroke="#1a0f0a" stroke-width="10"/></svg><div class="bname">ClawGraph</div><div class="bbar"><i id="bootBar"></i></div><div class="btxt">__CG_LOADING__</div></div></div>
+<script>
+const bar = document.getElementById('bootBar');
+requestAnimationFrame(() => {
+  bar.style.transitionDuration = '4s';
+  bar.style.transform = 'scaleX(0.4)';
+  requestAnimationFrame(() => setTimeout(() => { document.title = 'ClawGraph…'; }, 0));
+});
+</script>
+</body>
+</html>

@@ -61,7 +61,8 @@ CMD_OUT_RE = re.compile(r"<local-command-(stdout|stderr)>(.*?)(?:</local-command
 # modo bash de Claude Code («!comando»): registros user sin origin, uno con la orden y otro con su salida
 BASH_IN_RE = re.compile(r"<bash-input>(.*?)(?:</bash-input>|$)", re.S)
 BASH_OUT_RE = re.compile(r"<bash-(stdout|stderr)>(.*?)(?:</bash-(?:stdout|stderr)>|$)", re.S)
-ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")
+# CSI (colores…) y OSC (títulos, enlaces OSC 8), que pueden acabar en BEL o en ESC \
+ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
 
 
 def clip(s, n=MAX_TEXT):
@@ -630,7 +631,8 @@ class Transcript:
 # columna. Solo se buscan cuando el registro dice que la sesión espera respuesta (o está arrancando), porque
 # fuera de un menú también hay «❯» (tus mensajes, la caja de texto, sugerencias).
 MENU_SEP_RE = re.compile(r"^[\s─━╌┄]+$")
-MENU_FOOT_RE = re.compile(r"Esc to cancel|Enter to (select|confirm)|to navigate")
+# sin distinguir mayúsculas: Claude Code reciente escribe «enter to confirm · esc to cancel»
+MENU_FOOT_RE = re.compile(r"Esc to cancel|Enter to (select|confirm)|to navigate", re.I)
 MENU_NUM_RE = re.compile(r"^(\d{1,2})\.\s+(.*)$")
 MENU_BOX_RE = re.compile(r"^\[(.)\]\s*(.*)$")
 # opción de respuesta libre de las preguntas: no se elige con Enter, se escribe encima (Enter vacío rechaza la pregunta)
@@ -727,7 +729,7 @@ ALLOWED_KEYS = {
 # Diálogos de Claude Code que no son una lista con «❯» (el deslizador de /effort, por ejemplo): con la sesión
 # esperando y sin menú, se muestra al navegador el último bloque de la pantalla (desde la última raya
 # horizontal hasta su pie, «… · Enter to save · Esc to cancel») con las teclas que nombra ese pie.
-DIALOG_FOOT_RE = re.compile(r"\b(Esc|Enter) to \w+")
+DIALOG_FOOT_RE = re.compile(r"\b(Esc|Enter) to (?!interrupt\b)\w+", re.I)  # «esc to interrupt» es el aviso de que trabaja
 DIALOG_RULE_RE = re.compile(r"^\s*[─━▔▁═]{8,}\s*$")
 DIALOG_LETTER_RE = re.compile(r"(?:^|·)\s*([a-z])\s+to\s+([^·]+)")
 
@@ -785,7 +787,7 @@ def _dialog_foot(lines):
     if f is None:
         return None, None
     foot = lines[f].strip()
-    m = re.search(r"Enter to ([^·]+)", foot)
+    m = re.search(r"Enter to ([^·]+)", foot, re.I)
     return f, {"foot": foot, "enter": m.group(1).strip() if m else "", "sKey": bool(re.search(r"(?:^|·)\s*s to ", foot))}
 
 
@@ -1138,6 +1140,16 @@ def transcript_summary(path):
     return cwd, " ".join(str(title).split())[:140]
 
 
+def is_claude_proc(pid):
+    """¿El proceso es Claude Code? (el ejecutable «claude», o node con el script «claude» como primer argumento)."""
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            argv = f.read().split(b"\0")[:2]
+    except OSError:
+        return False
+    return any(os.path.basename(a.decode("utf-8", "replace")) == "claude" for a in argv)
+
+
 class Store:
     def __init__(self, roots):
         self.roots = roots
@@ -1154,7 +1166,8 @@ class Store:
         self.summary_cache = {}  # ruta -> (mtime, cwd, título)
         self.launch_cache = (0, None)
         self.index_cache = (0, None)
-        self.shutdown_pending = None  # {client, at}: cerrar las sesiones al cerrar la ventana de la app (con margen)
+        self.shutdown_pending = None  # {client, at, sessions}: al cerrar la ventana de la app (con margen)
+        self.clients = {}        # id de ventana -> última consulta (para no apagar el servidor con otra ventana abierta)
         self.screen_at = {}      # sid -> momento de la última lectura de pantalla hecha tras una acción (screen_now)
         self.launched = {}       # sesión tmux -> {cwd, ts}: arrancadas desde el visor y aún sin registrar
         self.gitchg = {}         # carpeta -> cambios sin commitear (git_loop)
@@ -1496,10 +1509,19 @@ class Store:
         # Claude no se registra hasta pasar la pregunta de confianza de la carpeta: mientras tanto
         # mostramos la sesión tmux como "arrancando" para poder ver su pantalla y contestar desde aquí.
         registered = {s["pane"]["tmuxSession"] for k, s in self.sessions.items() if s.get("pane") and not k.startswith("tmux:")}
+        # también las que no arrancó este servidor (cgclaude en una carpeta nueva, o el visor reiniciado mientras
+        # esperaban): en nuestro tmux, un «claude» que aún no está en el registro
+        for sock, _pid, ppid, sn in panes:
+            if sock == "clawgraph" and sn not in registered and sn not in self.launched and is_claude_proc(ppid):
+                try:
+                    cwd = os.readlink(f"/proc/{ppid}/cwd")
+                except OSError:
+                    continue
+                self.launched[sn] = {"cwd": cwd, "ts": now_ms(), "found": True}
         for name, info in list(self.launched.items()):
             key = "tmux:" + name
             pane = next(((sock, pid_, ppid) for sock, pid_, ppid, sn in panes if sn == name and sock == "clawgraph"), None)
-            if name in registered or not pane or now_ms() - info["ts"] > 30 * 60_000:
+            if name in registered or not pane or (not info.get("found") and now_ms() - info["ts"] > 30 * 60_000):
                 self.launched.pop(name, None)
                 self.sessions.pop(key, None)
                 continue
@@ -1543,7 +1565,28 @@ class Store:
         p = self.shutdown_pending
         if p and time.time() >= p["at"]:
             self.shutdown_pending = None
-            self.kill_sessions()
+            if p["sessions"]:
+                self.kill_sessions()
+            self.exit_server(p["client"])
+
+    def seen_client(self, client):
+        if client and re.match(r"^[A-Za-z0-9_-]{8,64}$", client):
+            now = time.time()
+            self.clients[client] = now
+            if len(self.clients) > 200:
+                self.clients = {c: t for c, t in self.clients.items() if now - t < 60}
+
+    def exit_server(self, client):
+        """Cerrada la ventana de la app, el servidor se apaga, salvo en modo remoto o con otra ventana abierta."""
+        if REMOTE_KEY:
+            print("[salir] modo remoto: el servidor sigue en marcha para los otros dispositivos", flush=True)
+            return
+        now = time.time()
+        if any(c != client and now - t < CLIENT_ALIVE for c, t in self.clients.items()):
+            print("[salir] hay otra ventana abierta: el servidor sigue en marcha", flush=True)
+            return
+        print("[salir] ventana de la app cerrada: se apaga el servidor", flush=True)
+        os._exit(0)
 
     def tick(self):
         self.check_shutdown()
@@ -1671,8 +1714,10 @@ class Store:
         if not re.match(r"^[A-Za-z0-9_-]{8,64}$", client):
             return {"ok": False, "error": "Cliente no válido."}
         if action == "schedule":
-            self.shutdown_pending = {"client": client, "at": time.time() + SHUTDOWN_GRACE}
-            print(f"[salir] ventana cerrada: cierro las sesiones en {SHUTDOWN_GRACE:.0f} s si no vuelve", flush=True)
+            sessions = body.get("sessions", True) is not False
+            self.shutdown_pending = {"client": client, "at": time.time() + SHUTDOWN_GRACE, "sessions": sessions}
+            print(f"[salir] ventana cerrada: en {SHUTDOWN_GRACE:.0f} s, si no vuelve, "
+                  f"{'cierro las sesiones y ' if sessions else ''}apago el servidor", flush=True)
             return {"ok": True}
         if action == "cancel":
             self.cancel_shutdown(client)
@@ -2383,6 +2428,58 @@ def gclean_pos(d):
     return dict(list(out.items())[-GPOS_MAX:])
 
 
+# Colores del tema en uso ({theme, lang, bg, panel, border, text, muted, accent}, colores en #rrggbb), que manda la página al pintar
+# y al cambiar de tema. El lanzador de Windows los copia para su página de carga (cargando.html), que se abre antes
+# de que el servidor esté en marcha y por eso no puede preguntarle. Se guardan porque el servidor se apaga al
+# cerrar la ventana: así el siguiente arranque ve el último tema elegido.
+LOOK = None
+LOOK_KEYS = ("bg", "panel", "border", "text", "muted", "accent")
+HEX_COLOR_RE = re.compile(r"^#[0-9a-f]{6}$")
+
+
+def look_file():
+    return os.path.join(config_dir(), "aspecto.json")
+
+
+def parse_look(d):
+    if not isinstance(d, dict) or not re.match(r"^[a-z0-9-]{1,20}$", str(d.get("theme", ""))):
+        return None
+    if not all(isinstance(d.get(k), str) and HEX_COLOR_RE.match(d[k]) for k in LOOK_KEYS):
+        return None
+    lang = d.get("lang") if re.match(r"^[a-z]{2}$", str(d.get("lang", ""))) else "es"
+    return {"theme": d["theme"], "lang": lang, **{k: d[k] for k in LOOK_KEYS}}
+
+
+def load_look():
+    global LOOK
+    try:
+        with open(look_file(), encoding="utf-8") as f:
+            LOOK = parse_look(json.load(f))
+    except (OSError, ValueError):
+        LOOK = None
+
+
+def set_look(raw):
+    global LOOK
+    try:
+        new = parse_look(json.loads(raw)) if len(raw) <= 600 else None
+    except ValueError:
+        new = None
+    if not new or new == LOOK:
+        return
+    LOOK = new
+    path = look_file()
+    try:
+        os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+        tmp = path + ".tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(new, f)
+        os.replace(tmp, path)
+    except OSError as e:
+        print(f"[aspecto] no se ha podido guardar: {e}", flush=True)
+
+
 def load_gtabs():
     global GTABS
     try:
@@ -2535,7 +2632,8 @@ class Team:
     def __init__(self):
         self.lock = threading.Lock()
         self.wake = threading.Event()
-        self.manual = True     # al arrancar se actualiza una vez; luego, solo con «Actualizar ahora»
+        self.manual = True     # al arrancar se actualiza una vez (si los datos son viejos); luego, solo con «Actualizar ahora»
+        self.startup = True
         self.running = False
         self.progress = ""
         self.error = ""
@@ -2547,6 +2645,12 @@ class Team:
     @staticmethod
     def data_file():
         return os.path.join(team_cache_dir(), "equipo.json")
+
+    def data_age(self):
+        try:
+            return time.time() - os.path.getmtime(self.data_file())
+        except OSError:
+            return float("inf")
 
     @staticmethod
     def load_follows():
@@ -2715,7 +2819,11 @@ class Team:
                 self.reload_data()
                 if self.manual:
                     self.manual = False
-                    if self.follows["users"]:  # lienzo en blanco: sin nadie no se consulta GitHub
+                    # al arrancar, solo si los datos son viejos: el servidor se apaga al cerrar la ventana y se
+                    # vuelve a arrancar al abrirla, y la recogida es larga y gasta el límite de la API de GitHub
+                    fresh = self.startup and self.data_age() < TEAM_STARTUP_FRESH
+                    self.startup = False
+                    if self.follows["users"] and not fresh:  # lienzo en blanco: sin nadie no se consulta GitHub
                         self.run()
             except Exception as e:  # el hilo no debe morir
                 print(f"[equipo] {e}", flush=True)
@@ -3020,6 +3128,9 @@ def gtabs_action(body):
     return {"ok": True, "gtabs": g, **out}
 
 
+TEAM_STARTUP_FRESH = 12 * 3600    # «Equipo»: al arrancar no se recoge de nuevo si los datos tienen menos de esto
+CLIENT_ALIVE = 75.0               # otra ventana que ha consultado hace menos de esto sigue abierta (en segundo plano,
+                                  # Chrome puede espaciar sus consultas hasta una por minuto)
 SHUTDOWN_GRACE = 5.0              # margen tras cerrar la ventana de la app: si vuelve a conectar (recarga), no se cierra nada
 
 
@@ -3196,8 +3307,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_bytes(403, b"forbidden", "text/plain")
         if u.path == "/api/state":
             since = int((q.get("since") or ["0"])[0] or 0)
-            STORE.cancel_shutdown((q.get("client") or [""])[0])  # la ventana sigue (o ha vuelto tras recargar)
-            return self.send_json(200, {**STORE.snapshot(since), "remote": bool(REMOTE_KEY),
+            client = (q.get("client") or [""])[0]
+            STORE.cancel_shutdown(client)  # la ventana sigue (o ha vuelto tras recargar)
+            STORE.seen_client(client)
+            if q.get("look") and acc == "local":
+                set_look(q["look"][0])
+            # exitOnClose: este servidor entiende schedule con «sessions» y se apaga al cerrar la ventana de la app
+            return self.send_json(200, {**STORE.snapshot(since), "remote": bool(REMOTE_KEY), "exitOnClose": True, "uiLook": LOOK,
                                           "terminal": terminal_kind()[0] if acc == "local" else None,
                                           "local": acc == "local", "team": TEAM.status(),
                                           "picker": acc == "local" and bool(picker_kind()[0])})
@@ -3354,6 +3470,7 @@ def main():
     load_archive()
     load_library()
     load_gtabs()
+    load_look()
     TEAM = Team()
     STORE = Store(roots)
     print("Leyendo transcripts...", flush=True)

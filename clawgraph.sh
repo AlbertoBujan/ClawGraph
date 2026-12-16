@@ -190,7 +190,9 @@ open_browser() {
     [ -d "$prof" ] || first=(--window-size=1500,950)   # la primera vez; luego recuerda su tamaño
     mkdir -p "$prof"
     # #app: así la página sabe que es la ventana de la app (al cerrarla, ofrece cerrar las sesiones)
-    ( setsid "$b" --app="${URL}#app" --class=ClawGraph --user-data-dir="$prof" \
+    # --no-proxy-server: con detección automática de proxy, Chrome recién arrancado no hace ninguna petición (ni a
+    # localhost) hasta terminarla; esta ventana solo habla con localhost
+    ( setsid "$b" --app="${URL}#app" --class=ClawGraph --user-data-dir="$prof" --no-proxy-server \
         --no-first-run --no-default-browser-check "${first[@]}" </dev/null >/dev/null 2>&1 & )
     step "Abierto en su propia ventana ($b)."
     return 0

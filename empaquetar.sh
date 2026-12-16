@@ -22,7 +22,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 
 # lo que forma el programa (lo demás del repo es documentación interna o de desarrollo)
 APP_FILES=(server.py build_team_activity.py index.html clawd.json idiomas.json clawgraph.sh cgclaude.sh ventana.py tmux.conf README.md README.es.md LICENSE)
-WIN_FILES=(ClawGraph.cmd start.ps1)
+WIN_FILES=(ClawGraph.cmd start.ps1 cargando.html)
 
 copy_app() {  # copy_app <destino>
   mkdir -p "$1/iconos"

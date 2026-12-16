@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>ClawGraph</title>
+<title>ClawGraph…</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23d97757%22/%3E%3Cg stroke=%22%231a0f0a%22 stroke-width=%223.6%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M16 7v18%22/%3E%3Cpath d=%22M8.2 11.5l15.6 9%22/%3E%3Cpath d=%22M8.2 20.5l15.6-9%22/%3E%3C/g%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>try { const t = localStorage.getItem('cg.theme'), v = t && localStorage.getItem('cg.variant.' + t);
@@ -863,9 +863,56 @@
   [data-theme=retro] .setnav .it.on { background: var(--accent); color: #1a0f0a; box-shadow: inset -2px -2px 0 rgba(0,0,0,.35), inset 2px 2px 0 rgba(255,255,255,.2); border-color: #000; }
   .setsec { font-size: 11.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: 600; margin: 10px 0 2px; }
   [data-theme=retro] .setsec { font-family: var(--arcade); font-size: 8px; font-weight: 400; letter-spacing: 0; }
+  /* pantalla de carga (#boot): tapa la interfaz hasta el primer pintado con datos. Se pinta antes de ejecutar el script
+     principal (ver el arranque tras #boot) y su barra avanza por fases reales (bootProgress): la animación es un
+     transform, que lleva el compositor, así que sigue moviéndose aunque el script tenga ocupado el hilo principal */
+  #boot { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--bg); color: var(--text); transition: opacity .25s; }
+  #boot.done { opacity: 0; pointer-events: none; }
+  #boot .bbox { box-sizing: border-box; width: 320px; height: 150px; display: flex; flex-direction: column; align-items: center;
+    padding-top: 18px; background: var(--panel); border: 1px solid var(--border); }
+  #boot .blogo { width: 48px; height: 48px; display: block; }
+  #boot .bname { margin-top: 4px; height: 26px; line-height: 26px; font-size: 16px; font-weight: 700; }
+  #boot .bbar { margin-top: 6px; width: 160px; height: 3px; background: var(--border); overflow: hidden; }
+  #boot .bbar i { display: block; width: 100%; height: 100%; background: var(--accent); transform-origin: left center; transform: scaleX(0);
+    transition: transform .3s cubic-bezier(.15, .7, .3, 1); will-change: transform; }
+  #boot .btxt { margin-top: 9px; font-size: 12px; color: var(--muted); }
+  [data-theme=retro] #boot .bbox { border-width: 2px; padding-top: 17px; }
+  [data-theme=retro] #boot .bname { font-family: var(--arcade); font-size: 13px; font-weight: 400; letter-spacing: 0; }
+  [data-theme=retro] #boot .btxt { font-family: var(--mono); font-size: 17px; margin-top: 6px; }
+  [data-theme=retro] #boot .bbar { height: 6px; }
+  [data-theme=retro] #boot .bbar i { transition-timing-function: steps(12, end); }
 </style>
 </head>
 <body>
+<div id="boot"><div class="bbox"><svg class="blogo" viewBox="0 0 256 256" aria-hidden="true"><rect x="8" y="8" width="240" height="240" rx="56" fill="#d97757"/><g stroke="#1a0f0a" stroke-width="22" stroke-linecap="round"><path d="M128 58v140"/><path d="M67.4 93l121.2 70"/><path d="M67.4 163l121.2-70"/></g><g fill="#1a0f0a"><circle cx="128" cy="58" r="21"/><circle cx="128" cy="198" r="21"/><circle cx="67.4" cy="93" r="21"/><circle cx="188.6" cy="163" r="21"/><circle cx="67.4" cy="163" r="21"/><circle cx="188.6" cy="93" r="21"/></g><circle cx="128" cy="128" r="24" fill="#f3e6dd" stroke="#1a0f0a" stroke-width="10"/></svg><div class="bname">ClawGraph</div><div class="bbar"><i id="bootBar"></i></div><div class="btxt" id="bootTxt" data-i18n>Cargando…</div></div></div>
+<script>
+// Arranque: primero se pinta #boot y después se ejecuta el script principal (#cgMain, que bloquearía el primer
+// pintado). Al pintar, el título pasa de «ClawGraph…» a «ClawGraph»: el lanzador de Windows espera a ese título para
+// mostrar la ventana, que hasta entonces tiene invisible (sin el gris del navegador arrancando).
+// bootProgress(p, s): la barra va hacia p (0–1) en s segundos, rápido al principio y frenando.
+window.bootProgress = (p, s) => {
+  const b = document.getElementById('bootBar');
+  if (!b) return;
+  b.style.transitionDuration = s + 's';
+  b.style.transform = `scaleX(${p})`;
+};
+// Si llega desde la página de carga del lanzador de Windows (cargando.html, ?boot=0.4), la barra sigue desde ahí.
+const bootFrom = Math.min(0.9, Math.max(0, parseFloat(new URLSearchParams(location.search).get('boot')) || 0));
+if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+bootProgress(bootFrom, 0);
+// el texto de carga en tu idioma desde el primer pintado (las traducciones, t() e idiomas.json, llegan con el script
+// principal): las mismas que «Cargando…» en idiomas.json y en start.ps1
+try { const l = { en: 'Loading…', fr: 'Chargement…', de: 'Wird geladen…' }[localStorage.getItem('cg.lang')]; if (l) document.getElementById('bootTxt').textContent = l; } catch {}
+requestAnimationFrame(() => {
+  bootProgress(Math.max(0.45, bootFrom + 0.1), 2.5);  // pintado: avanza mientras se ejecuta el script principal
+  requestAnimationFrame(() => setTimeout(() => {
+    document.title = 'ClawGraph';
+    const m = document.createElement('script');
+    m.textContent = document.getElementById('cgMain').textContent + '\n//# sourceURL=clawgraph-main.js';
+    document.body.appendChild(m);
+  }, 0));
+});
+</script>
 <div class="app">
   <header>
     <div class="brand"><div class="logo">✱</div>ClawGraph</div>
@@ -913,7 +960,7 @@
 
 <svg width="0" height="0" style="position:absolute"><defs id="markers"></defs></svg>
 
-<script>
+<script type="text/x-cg-main" id="cgMain">
 // ---------- idiomas ----------
 // La interfaz se escribe en español y t('texto en español', {var: valor}) lo traduce con idiomas.json: la clave es el
 // texto en español tal cual (con sus {var}), y sin traducción se queda en español. El idioma (localStorage 'cg.lang')
@@ -3583,6 +3630,7 @@ function applyVariant(theme) {
 }
 function setVariant(id) {
   try { localStorage.setItem('cg.variant.' + curTheme(), id); } catch {}
+  S.lookDirty = true;
   applyVariant(curTheme()); render();
 }
 function setTheme(id) {
@@ -3590,6 +3638,7 @@ function setTheme(id) {
   if (id === 'moderno') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = id;
   applyVariant(id);
   try { localStorage.setItem('cg.theme', id); } catch {}
+  S.lookDirty = true;
   // el grafo mide el texto (textW) con la fuente del tema: hay que repintarlo con ella, también cuando acabe de cargar
   render(); document.fonts?.ready.then(() => render());
 }
@@ -3717,11 +3766,18 @@ window.addEventListener('beforeunload', (e) => {
   if (!IS_APP || NATIVE || leaving || !openSessionsLive().length) return;
   e.preventDefault(); e.returnValue = '';  // el navegador pregunta si quieres salir (su texto no se puede cambiar)
 });
+// Cerrar la ventana de la app lo para todo: las sesiones abiertas y el servidor (que no se apaga en modo remoto ni
+// con otra ventana del visor abierta). Se programa con margen y se anula si esta misma ventana vuelve (recarga).
+function scheduleExit(sessions) {
+  // un servidor anterior (sin exitOnClose) cerraría las sesiones con cualquier aviso: a ese solo se le avisa si toca
+  if (!S.exitAware && !sessions) return Promise.resolve();
+  return fetch('/api/shutdown', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-CG-Token': S.token },
+    body: JSON.stringify({ action: 'schedule', client: CLIENT, sessions }) }).catch(() => {});
+}
 window.addEventListener('pagehide', () => {
-  // sin interacción previa el navegador no puede avisar: entonces no se cierra nada
-  if (!IS_APP || NATIVE || leaving || !openSessionsLive().length || !navigator.userActivation?.hasBeenActive) return;
-  fetch('/api/shutdown', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-CG-Token': S.token },
-    body: JSON.stringify({ action: 'schedule', client: CLIENT }) }).catch(() => {});
+  if (!IS_APP || NATIVE || leaving) return;
+  // las sesiones, solo si el navegador ha podido preguntar antes (sin interacción previa no avisa): si no, siguen
+  scheduleExit(!!openSessionsLive().length && !!navigator.userActivation?.hasBeenActive);
 });
 function openQuit() {
   const list = openSessionsLive();
@@ -3742,6 +3798,8 @@ function openQuit() {
       if (!d.ok) { $('qErr').innerHTML = `<div class="errbox">${esc(d.error || t('Error'))}</div>`; $('qGo').disabled = false; $('qGo').textContent = t('Reintentar'); return; }
     }
     leaving = true; closeModal();
+    // las sesiones ya están cerradas: queda apagar el servidor (la ventana nativa espera al aviso antes de cerrarse)
+    if (IS_APP) await Promise.race([scheduleExit(false), new Promise(r => setTimeout(r, 1500))]);
     window.close();  // la ventana de la app se cierra; una pestaña normal puede no dejarse cerrar
     setTimeout(() => { leaving = false; toast(list.length ? t('Sesiones cerradas. Ya puedes cerrar esta pestaña.') : t('Ya puedes cerrar esta pestaña.')); pollSoon(); }, 400);
   };
@@ -3758,10 +3816,34 @@ window.cgPasteImage = (b64, type) => {
 };
 // la ✕ de la ventana propia: 'close' si no hay sesiones abiertas; si las hay, el aviso de salida ('wait')
 window.cgQuitRequest = () => {
-  if (!openSessionsLive().length) { leaving = true; return 'close'; }
+  if (!openSessionsLive().length) {  // avisa al servidor y luego se cierra (cerrar ya podría cortar el aviso)
+    leaving = true;
+    Promise.race([scheduleExit(false), new Promise(r => setTimeout(r, 1500))]).then(() => window.close());
+    return 'wait';
+  }
   if (!$('qGo') || !$('modalbg').classList.contains('show')) openQuit();
   return 'wait';
 };
+
+// los colores del tema en uso, ya resueltos (variante incluida): el servidor los guarda (aspecto.json) y el lanzador
+// de Windows los usa en su página de carga (cargando.html), que se abre antes de que el servidor esté en marcha
+function uiLook() {
+  const d = document.createElement('div'); document.body.appendChild(d);
+  const hex = (v) => {
+    d.style.color = `var(${v})`;
+    return '#' + (getComputedStyle(d).color.match(/\d+/g) || []).slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join('');
+  };
+  const r = { theme: curTheme(), lang: LANG, bg: hex('--bg'), panel: hex('--panel'), border: hex('--border'), text: hex('--text'), muted: hex('--muted'), accent: hex('--accent') };
+  d.remove();
+  return r;
+}
+// pantalla de carga (#boot): se quita tras el primer pintado con datos, con la barra completa
+let bootDone = false;
+function bootFinish() {
+  bootDone = true;
+  bootProgress(1, 0.25);
+  setTimeout(() => { $('boot').classList.add('done'); setTimeout(() => $('boot').remove(), 300); }, 300);
+}
 
 // pollSoon(): adelanta la siguiente consulta (tras contestar un menú o un diálogo, para ver el resultado ya)
 let pollTimer = null, polling = false, pollAgain = false;
@@ -3773,9 +3855,13 @@ async function poll() {
   clearTimeout(pollTimer); polling = true;
   const gtVer = S._gtVer;
   try {
-    const r = await fetch(`/api/state?since=${S.seq}&client=${CLIENT}`, { cache: 'no-store' });
+    if (!bootDone) bootProgress(0.8, 2);   // script listo: pidiendo los datos
+    const sendLook = !bootDone || S.lookDirty;  // los colores del tema, para la página de carga del lanzador
+    const r = await fetch(`/api/state?since=${S.seq}&client=${CLIENT}${sendLook ? '&look=' + encodeURIComponent(JSON.stringify(uiLook())) : ''}`, { cache: 'no-store' });
+    if (sendLook) S.lookDirty = false;
     const d = await r.json();
-    S.now = d.now; S.ready = d.ready; S.roots = d.roots; S.launcher = d.launcher; S.terminal = d.terminal || null; S.local = !!d.local; S.picker = !!d.picker; S.team = d.team || {};
+    if (!bootDone) bootProgress(0.95, 1.5);  // datos recibidos: pintando
+    S.now = d.now; S.ready = d.ready; S.roots = d.roots; S.launcher = d.launcher; S.terminal = d.terminal || null; S.local = !!d.local; S.picker = !!d.picker; S.team = d.team || {}; S.exitAware = !!d.exitOnClose;
     if (!TM.loaded || (S.team.ver && S.team.ver !== TM.ver)) loadTeam();
     if (d.uiVersion) { S.uiVersion ??= d.uiVersion; $("updbar").classList.toggle("show", d.uiVersion !== S.uiVersion); }
     const reposJson = JSON.stringify(d.repos || {});
@@ -3805,7 +3891,9 @@ async function poll() {
       render();
       lastCount = 1;
     }
+    if (!bootDone) bootFinish();
   } catch (e) {
+    if (!bootDone) $('bootTxt').textContent = t('Esperando al servidor de ClawGraph…');
     S.connected = false; $('live').classList.add('off'); $('liveTxt').textContent = t('desconectado del servidor'); $('live').title = t('Sin conexión con el servidor de ClawGraph');
   }
   polling = false;
