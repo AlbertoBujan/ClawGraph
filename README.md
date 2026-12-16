@@ -6,13 +6,18 @@ A local, live dashboard for all the **Claude Code** sessions running on your mac
 
 > Unofficial community project. Not affiliated with or endorsed by Anthropic. Claude, Claude Code and Clawd are Anthropic's.
 
+![Two sessions in the graph, with the messages they sent each other open in the chat panel](docs/capturas/grafo-y-chat.png)
+
+![The conversation panel of a session, with the box to write to it](docs/capturas/conversacion.png)
+
 ## What it does
 
 - **Graph of sessions:** each session is a node. Arrows show the messages sessions send each other (`SendMessage` ⇄ `<cross-session-message>`), with counts, latency and live animation. Drag nodes around and group sessions in tabs.
 - **Live cards:** status (working, waiting, idle), context used, model and effort, git branch, uncommitted changes and the branch's PR.
 - **Conversation panel:** the transcript of any session, with its subagents, tool calls and background tasks.
 - **Talk to your sessions:** send prompts and `/` commands (with autocomplete), answer menus and permission prompts, change `/model` and `/effort`, stop a turn, attach images. Works with sessions started through `tmux`.
-- **Session manager:** launch, reopen, rename, favorite, group in folders, archive, compact and close sessions.
+- **New session in one click:** the **+** button next to **Graph** opens a short form (folder, name, new or continue) and starts Claude inside `tmux`.
+- **Session manager:** reopen, rename, favorite, group in folders, archive, compact and close sessions.
 - **PRs:** the open PRs of your sessions' repos, with CI and reviews, and a safe merge button.
 - **Team:** optional view of your teammates' GitHub activity (commits on any branch, PRs, reviews and alerts). It starts empty: you add the GitHub logins you want to follow.
 - **Remote mode:** open it from your phone on the same network, protected by a key.

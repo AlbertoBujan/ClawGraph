@@ -3027,93 +3027,70 @@ def open_terminal(path):
     return {"ok": True}
 
 
-# ---------- elegir una carpeta con el selector del sistema (solo desde este PC) ----------
-# «Nueva sesión» → «Elegir carpeta…»: en WSL, el selector de carpetas de Windows (PowerShell + WinForms; la ruta se
-# pasa a WSL con wslpath, también las de \\wsl.localhost\…); en Linux, zenity o kdialog. Bloquea hasta que eliges o
-# cancelas, y solo hay uno abierto a la vez.
-_PICKER = []
-PICK_LOCK = threading.Lock()
-PICK_TIMEOUT = 900
+# ---------- explorar carpetas: «Nueva sesión» → «Elegir carpeta…» (solo desde este PC) ----------
+# El selector lo pinta la página, con el estilo de la app; el servidor solo da los nombres de las subcarpetas de una
+# carpeta (nunca ficheros ni su contenido) y si son repos git. Desde WSL, Windows se ve en /mnt/<unidad>.
+DIRS_MAX = 2000      # subcarpetas como mucho por carpeta
+GIT_MARK_MAX = 400   # a cuántas se les mira si son repo (en /mnt/c cada comprobación cuesta)
+WIN_SKIP_USERS = {"Public", "Default", "Default User", "All Users"}
 
 
-def picker_kind():
-    """('wsl', powershell.exe) / ('zenity'|'kdialog', programa) / (None, None)."""
-    if _PICKER:
-        return _PICKER[0]
-    import shutil
-    kind = (None, None)
+def dir_places():
+    """Accesos rápidos del selector: carpeta personal, la de Windows y sus unidades (en WSL) y la raíz."""
+    out = [{"id": "home", "path": os.path.expanduser("~")}]
     if is_wsl():
-        for c in (shutil.which("powershell.exe"), "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"):
-            if c and os.path.exists(c) and shutil.which("wslpath"):
-                kind = ("wsl", c)
-                break
-    elif os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
-        for name in ("zenity", "kdialog"):
-            c = shutil.which(name)
-            if c:
-                kind = (name, c)
-                break
-    _PICKER.append(kind)
-    return kind
+        try:
+            for n in sorted(os.listdir("/mnt/c/Users")):
+                p = os.path.join("/mnt/c/Users", n)
+                if n not in WIN_SKIP_USERS and os.path.isdir(os.path.join(p, "Desktop")):
+                    out.append({"id": "winhome", "path": p, "name": n})
+        except OSError:
+            pass
+        try:
+            drives = sorted(n for n in os.listdir("/mnt") if len(n) == 1 and n.isalpha() and os.path.isdir("/mnt/" + n))
+        except OSError:
+            drives = []
+        out += [{"id": "drive", "path": "/mnt/" + d, "name": d.upper() + ":"} for d in drives]
+    out.append({"id": "root", "path": "/"})
+    return out
 
 
-def pick_dir(start):
-    import base64
-    import subprocess
-    kind, prog = picker_kind()
-    if not kind:
-        return {"ok": False, "error": "No hay selector de carpetas en este equipo: escribe la ruta."}
-    if not PICK_LOCK.acquire(blocking=False):
-        return {"ok": False, "error": "Ya hay un selector de carpetas abierto (puede estar detrás de esta ventana)."}
+def list_dirs(path, hidden=False):
+    path = os.path.expanduser(str(path or "").strip() or "~")
+    if not os.path.isabs(path):
+        return {"ok": False, "error": "La ruta tiene que ser absoluta (vale ~/…)."}
+    path = os.path.normpath(path)
+    if not os.path.isdir(path):
+        return {"ok": False, "error": f"{path} no existe o no es una carpeta."}
+    names, truncated = [], False
     try:
-        start = os.path.expanduser(str(start or "").strip())
-        if not os.path.isdir(start):
-            start = os.path.expanduser("~")
-        title = "Carpeta de trabajo de la nueva sesión de Claude"
-        if kind == "wsl":
-            try:
-                win = subprocess.run(["wslpath", "-w", start], capture_output=True, timeout=5).stdout.decode("utf-8", "replace").strip()
-            except Exception:
-                win = ""
-            q = lambda t: "'" + t.replace("'", "''") + "'"
-            script = (
-                "[Console]::OutputEncoding = [Text.Encoding]::UTF8\n"
-                "Add-Type -AssemblyName System.Windows.Forms\n"
-                "$owner = New-Object System.Windows.Forms.Form -Property @{TopMost = $true}\n"
-                "$d = New-Object System.Windows.Forms.FolderBrowserDialog\n"
-                f"$d.Description = {q(title)}\n"
-                "$d.ShowNewFolderButton = $true\n"
-                f"$d.SelectedPath = {q(win)}\n"
-                "if ($d.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($d.SelectedPath) }\n"
-                "$owner.Dispose()\n")
-            enc = base64.b64encode(script.encode("utf-16-le")).decode()
-            # cwd en una carpeta de Windows: un .exe no arranca bien en una ruta solo de Linux
-            p = subprocess.run([prog, "-NoProfile", "-NonInteractive", "-STA", "-EncodedCommand", enc],
-                               capture_output=True, timeout=PICK_TIMEOUT, cwd=HERE if HERE.startswith("/mnt/") else "/mnt/c")
-            chosen = p.stdout.decode("utf-8", "replace").strip()
-            if not chosen:
-                return {"ok": False, "cancelled": True}
-            r = subprocess.run(["wslpath", "-u", chosen], capture_output=True, timeout=5)
-            path = r.stdout.decode("utf-8", "replace").strip()
-            if r.returncode != 0 or not path:
-                return {"ok": False, "error": f"No sé pasar {chosen} a una ruta de WSL."}
-        else:
-            args = ([prog, "--file-selection", "--directory", f"--title={title}", f"--filename={start.rstrip('/')}/"]
-                    if kind == "zenity" else [prog, "--getexistingdirectory", start, "--title", title])
-            p = subprocess.run(args, capture_output=True, timeout=PICK_TIMEOUT)
-            path = p.stdout.decode("utf-8", "replace").strip()
-            if p.returncode != 0 or not path:
-                return {"ok": False, "cancelled": True}
-        if not os.path.isdir(path):
-            return {"ok": False, "error": f"{path} no es una carpeta."}
-        print(f"[carpeta] elegida {path}", flush=True)
-        return {"ok": True, "path": path}
-    except subprocess.TimeoutExpired:
-        return {"ok": False, "error": "El selector de carpetas ha tardado demasiado."}
+        with os.scandir(path) as it:
+            for e in it:
+                if not hidden and e.name.startswith((".", "$")):  # ocultas de Linux y de sistema de Windows ($Recycle.Bin…)
+                    continue
+                try:
+                    if not e.is_dir():
+                        continue
+                except OSError:
+                    continue
+                if len(names) >= DIRS_MAX:
+                    truncated = True
+                    break
+                names.append(e.name)
+    except PermissionError:
+        return {"ok": False, "error": f"No tienes permiso para ver {path}."}
     except OSError as e:
-        return {"ok": False, "error": f"No se ha podido abrir el selector: {e}"}
-    finally:
-        PICK_LOCK.release()
+        return {"ok": False, "error": f"No se puede leer {path}: {e.strerror or e}"}
+    names.sort(key=str.casefold)
+    dirs = []
+    for i, n in enumerate(names):
+        d = {"name": n}
+        full = os.path.join(path, n)
+        if i < GIT_MARK_MAX and os.path.exists(os.path.join(full, ".git")):
+            d["branch"] = read_git_branch(full) or ""
+        dirs.append(d)
+    return {"ok": True, "path": path, "parent": os.path.dirname(path) if path != "/" else None,
+            "dirs": dirs, "truncated": truncated, "places": dir_places()}
 
 
 URL_OPEN_RE = re.compile(r"^https?://[^\s\x00-\x1f\x7f\"<>]{1,2000}$")
@@ -3428,8 +3405,7 @@ class Handler(BaseHTTPRequestHandler):
             # exitOnClose: este servidor entiende schedule con «sessions» y se apaga al cerrar la ventana de la app
             return self.send_json(200, {**STORE.snapshot(since), "remote": bool(REMOTE_KEY), "exitOnClose": True, "uiLook": LOOK,
                                           "terminal": terminal_kind()[0] if acc == "local" else None,
-                                          "local": acc == "local", "team": TEAM.status(),
-                                          "picker": acc == "local" and bool(picker_kind()[0])})
+                                          "local": acc == "local", "team": TEAM.status()})
         if u.path == "/api/sessions":
             return self.send_json(200, STORE.sessions_index())
         if u.path == "/api/team":
@@ -3441,6 +3417,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200 if res.get("ok") else 404, res)
         if u.path == "/api/launchables":
             return self.send_json(200, {"dirs": STORE.launchables()})
+        if u.path == "/api/dirs":  # subcarpetas para el selector de «Nueva sesión»: solo nombres y solo desde este PC
+            if acc != "local":
+                return self.send_json(403, {"ok": False, "error": "Solo desde este equipo."})
+            return self.send_json(200, list_dirs((q.get("path") or [""])[0], (q.get("hidden") or [""])[0] == "1"))
         if u.path == "/api/agent":
             try:
                 off = max(0, int((q.get("from") or ["0"])[0] or 0))
@@ -3493,7 +3473,7 @@ class Handler(BaseHTTPRequestHandler):
         if not hmac.compare_digest(self.headers.get("X-CG-Token", ""), TOKEN):
             return self.send_bytes(403, b"bad token", "text/plain")
         u = urlparse(self.path)
-        if u.path not in ("/api/send", "/api/merge", "/api/refresh-prs", "/api/launch", "/api/rename", "/api/upload", "/api/menu", "/api/archive", "/api/library", "/api/gtabs", "/api/dialog", "/api/shutdown", "/api/terminal", "/api/open", "/api/team", "/api/pickdir"):
+        if u.path not in ("/api/send", "/api/merge", "/api/refresh-prs", "/api/launch", "/api/rename", "/api/upload", "/api/menu", "/api/archive", "/api/library", "/api/gtabs", "/api/dialog", "/api/shutdown", "/api/terminal", "/api/open", "/api/team"):
             return self.send_bytes(404, b"not found", "text/plain")
         if u.path == "/api/upload":  # el cuerpo es la imagen tal cual
             try:
@@ -3534,9 +3514,6 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/open":  # igual: abre el navegador de este PC
             res = open_url(body.get("url")) if acc == "local" else {"ok": False, "error": "Solo desde este equipo."}
             return self.send_json(200 if res.get("ok") else 409, res)
-        if u.path == "/api/pickdir":  # abre el selector de carpetas en este PC
-            res = pick_dir(body.get("start")) if acc == "local" else {"ok": False, "error": "Solo desde este equipo."}
-            return self.send_json(200, res)
         if u.path == "/api/terminal":  # abre una ventana en este PC: nunca a petición de otro dispositivo
             res = STORE.terminal_action(body) if acc == "local" else {"ok": False, "error": "Solo desde este equipo."}
             return self.send_json(200 if res.get("ok") else 409, res)
