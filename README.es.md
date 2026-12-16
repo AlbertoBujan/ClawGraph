@@ -4,9 +4,18 @@
 
 Visor local, en vivo, de las conversaciones entre sesiones de Claude Code (`SendMessage` ⇄ `<cross-session-message>`).
 
-![Dos sesiones en el grafo, con los mensajes que se han enviado abiertos en el panel de chat](docs/capturas/grafo-y-chat.png)
+![Cinco sesiones en el grafo, con los mensajes que se han enviado dos de ellas abiertos en el panel de chat](docs/capturas/graph-and-chat.png)
 
-![El panel de conversación de una sesión, con el cuadro para escribirle](docs/capturas/conversacion.png)
+| | |
+|---|---|
+| ![La conversación de una sesión: prompts, respuestas con tablas, herramientas y un subagente](docs/capturas/conversation.png) | ![Una sesión esperando respuesta: su pregunta sale con un botón por opción](docs/capturas/answer-from-browser.png) |
+| **Panel de conversación:** todo el transcript y una caja para escribir a la sesión. | **Contestar desde aquí:** preguntas, permisos y menús como botones. |
+| ![Las PRs abiertas del repo de una sesión, con checks, revisiones y botón de merge](docs/capturas/prs.png) | ![La vista Equipo: alertas y una tarjeta por persona con su actividad en GitHub](docs/capturas/team.png) |
+| **PRs:** checks, revisiones y un merge con salvaguardas. | **Equipo:** en qué está cada persona, según GitHub. |
+| ![Ajustes, con los temas Moderno y Retro y las variantes de Retro](docs/capturas/themes.png) | ![El mismo grafo y chat con el tema Moderno](docs/capturas/modern-theme.png) |
+| **Temas:** Retro (pixel art) y Moderno, cada uno con sus variantes de color. | **La misma vista en Moderno.** |
+
+Las capturas están en inglés y salen de una demo con sesiones y datos inventados: `python3 docs/capturas/demo.py` (ver [Capturas](#capturas)).
 
 ## Descargar e instalar
 
@@ -113,11 +122,11 @@ Sin consola: el `.cmd` se relanza con `conhost.exe --headless` (su propia consol
 
 Necesita WSL con Ubuntu (si tu distro no se llama `Ubuntu`, usa la primera `Ubuntu*` instalada, p. ej. `Ubuntu-24.04`; otra cualquiera, con `-Distro`) y los mismos requisitos de arriba instalados dentro de WSL. A mano: `wsl -d Ubuntu --cd . -- python3 server.py`.
 
-No hace falta tener ninguna sesión abierta: se arrancan desde el propio visor con el botón **+** de arriba, junto a «Grafo».
+No hace falta tener ninguna sesión abierta: se arrancan desde el propio visor con el botón **+** de arriba, junto a «Grafo». Ver también [La primera vez: bienvenida, recorrido y ayuda](#la-primera-vez-idioma-bienvenida-recorrido-y-ayuda).
 
 ## Qué lee
 
-Lee sin modificar nada, y sin dependencias (Python 3 estándar), estos ficheros. Lo único que escribe son las acciones que lanzas tú (enviar mensajes o teclas, mergear, arrancar o compactar), en `~/.config/clawgraph/` los nombres que pones a las sesiones, tus favoritas y carpetas y las que archivas, y en `~/.cache/clawgraph/imagenes/` las imágenes que adjuntas.
+Lee sin modificar nada, y sin dependencias (Python 3 estándar), estos ficheros. Lo único que escribe son las acciones que lanzas tú (enviar mensajes o teclas, mergear, arrancar o compactar), en `~/.config/clawgraph/` los nombres que pones a las sesiones, tus favoritas y carpetas, las que archivas, el idioma elegido la primera vez y si ya has visto el recorrido guiado, y en `~/.cache/clawgraph/imagenes/` las imágenes que adjuntas.
 
 - `~/.claude/sessions/*.json`: sesiones vivas (nombre, cwd, estado busy/idle, socket de mensajería).
 - `~/.claude/projects/*/<sessionId>.jsonl`: transcript de cada sesión viva, leído de forma incremental.
@@ -126,6 +135,15 @@ Lee sin modificar nada, y sin dependencias (Python 3 estándar), estos ficheros.
   - Recepción: registro `user` con `origin.kind == "peer"` (`from` = socket del emisor, `body`).
   - El envío y la recepción se emparejan por emisor, destinatario y texto; así se calcula la latencia y se detectan los mensajes que aún no han llegado.
   - Además: prompts escritos por el usuario (`origin.kind == "human"`) y subagentes (`Agent` + hand-backs).
+
+## La primera vez: idioma, bienvenida, recorrido y ayuda
+
+![El recorrido guiado: Clawd explica el grafo en una burbuja](docs/capturas/tour.png)
+
+- **Idioma:** la primera vez que abres ClawGraph, Clawd te pide el idioma (español, inglés, francés o alemán), con el de tu sistema ya marcado. El título cambia al idioma de la opción que señalas. Esc o cerrar deja el que hay. Se guarda en `~/.config/clawgraph/primera-vez.json`: otra ventana o navegador (Chrome, el móvil) que aún no tenga idioma usa ese sin volver a preguntar, y cambiarlo en **Ajustes** también lo actualiza ahí. Si ya habías elegido idioma en una versión anterior, no pregunta.
+- **Bienvenida:** sin ninguna sesión abierta, en lugar del grafo sale Clawd con tres pasos para empezar (arrancar una sesión, verla trabajar como tarjeta y nodo, arrancar otra para ver las flechas de los mensajes), su propio botón **+ Arrancar una sesión** y una nota: las sesiones abiertas en tu terminal también salen, pero para escribirles tienen que ir dentro de tmux (con el **+** o con `cgclaude`). En una pestaña del grafo sin sesiones sigue saliendo solo «No hay sesiones en la pestaña…».
+- **Recorrido guiado:** la primera vez que hay alguna sesión, Clawd ilumina en seis pasos el botón **+**, **Sesiones**, una tarjeta, el grafo, el panel de conversación (lo abre él si no hay ninguno abierto, y lo cierra al pasar de paso) y los botones de ayuda y ajustes. **Siguiente**, **Atrás** y **Saltar**; Esc lo cierra y ← / → cambian de paso. Si algo de un paso no está a la vista (en PRs no hay grafo), ese paso se salta. Que ya lo has visto se guarda en el mismo `primera-vez.json`, así que vale para la ventana propia, Chrome y cualquier otra ventana. Se vuelve a ver desde **Ajustes → Ayuda → Ver el recorrido otra vez**.
+- **Ayuda:** el botón **?** de la cabecera, junto a Ajustes, abre «Cómo funciona»: qué es cada parte, qué significan los estados de las tarjetas, la barra de contexto y el contador de cambios, qué cuentan las flechas, por qué hace falta tmux para escribir a una sesión, el modo remoto y un enlace al recorrido.
 
 ## Responder desde el navegador (tmux)
 
@@ -162,7 +180,7 @@ El botón **Sesiones** abre el gestor de sesiones: todas tus conversaciones de C
 
 ### Nueva sesión
 
-El botón **+** de la cabecera, justo antes de «Grafo», abre solo el formulario de sesión nueva, sin el gestor (lo mismo que el botón de la pantalla vacía cuando no hay ninguna). Dentro del gestor, **+ Nueva sesión** muestra el mismo formulario. En los dos casos abre Claude dentro de tmux (`tmux -L clawgraph`).
+El botón **+** de la cabecera, justo antes de «Grafo», abre solo el formulario de sesión nueva, sin el gestor (lo mismo que el botón de la bienvenida cuando no hay ninguna). Dentro del gestor, **+ Nueva sesión** muestra el mismo formulario. En los dos casos abre Claude dentro de tmux (`tmux -L clawgraph`).
 
 - **Carpeta de trabajo:** una de las carpetas donde has usado Claude recientemente (con su repo y su rama) u otra ruta absoluta (vale `~/…`). **Elegir carpeta…** abre el selector de carpetas de la app, con su tema: un clic entra en una carpeta, la flecha sube y **Usar esta carpeta** elige la que estás viendo. Marca los repos git con su rama, tiene accesos a tu carpeta personal, a la raíz y, en WSL, a tu carpeta de Windows y sus unidades (`/mnt/c`…), un filtro por nombre (Enter entra en la primera que casa y borrar con el filtro vacío sube) y la opción de ver las carpetas ocultas. También puedes escribir o pegar una ruta arriba. Esc vuelve al formulario. Solo desde este PC.
 - **Conversación:** nueva, o continuar la última de esa carpeta (`--continue`). Para retomar una concreta, búscala en las listas y pulsa **Reabrir** (`--resume <id>`).
@@ -255,10 +273,11 @@ Empieza **en blanco**: no sigue a nadie hasta que añades a las personas que qui
 
 ## Ajustes y tema
 
-El botón del engranaje, arriba a la derecha, abre **Ajustes**: a la izquierda, la lista de ajustes; al pulsar uno, se abre a la derecha. Hay dos:
+El botón del engranaje, arriba a la derecha, abre **Ajustes**: a la izquierda, la lista de ajustes; al pulsar uno, se abre a la derecha. Hay tres:
 
-- **Idioma**: español, inglés, francés o alemán. Al cambiarlo, la página se recarga. Se traduce toda la interfaz; lo que viene de fuera se queda como llega: las conversaciones, la pantalla de Claude Code y algunos mensajes y avisos del servidor (errores, progreso de la vista «Equipo»), que siguen en español.
+- **Idioma**: español, inglés, francés o alemán. Al cambiarlo, la página se recarga. La primera vez se elige al abrir la app (ver arriba). Se traduce toda la interfaz; lo que viene de fuera se queda como llega: las conversaciones, la pantalla de Claude Code y algunos mensajes y avisos del servidor (errores, progreso de la vista «Equipo»), que siguen en español.
 - **Tema**: cambia el aspecto de toda la interfaz.
+- **Ayuda**: **Ver el recorrido otra vez** y **Cómo funciona** (lo mismo que el botón **?**).
 
 Temas:
 
@@ -334,6 +353,21 @@ No hay avisos de confirmación (mensaje enviado, texto copiado, sesión movida�
     - La flecha de la conversación abierta queda resaltada. Se cierra con ✕, Esc o volviendo a hacer clic en la flecha. Abrir la conversación de una sesión o un subagente lo cierra.
 - **Rama git**: aparece en cada tarjeta. Se lee en vivo de `.git/HEAD` del cwd de la sesión. Los cambios de rama salen en la conversación de la sesión.
 - **Cambios sin commitear** (como el número de «Source Control» de VS Code): a la derecha de la rama, la tarjeta muestra **± N**, los ficheros modificados, nuevos, borrados o renombrados de la carpeta de la sesión. Al pasar el ratón sale el desglose y cuántos están ya en el índice. Sale en rojo si hay conflictos y no sale si no hay cambios. Se recalcula cada 10 s, solo para las sesiones abiertas, con `git status --no-optional-locks`: no bloquea el repo ni estorba a un commit de la sesión. **Al pulsarlo** se abre la lista de esos ficheros, agrupados (con conflicto, modificados, nuevos, renombrados, borrados), con las líneas añadidas y quitadas de cada uno y una marca en los que ya están en el índice; «Actualizar» la vuelve a leer.
+
+## Capturas
+
+Las del README salen de `docs/capturas/demo.py`, que monta una demo con datos inventados y arranca el visor de verdad con ella, aislado del resto del equipo:
+
+- Cinco sesiones en inglés (prompts, respuestas, herramientas, un subagente, una pregunta pendiente y mensajes entre ellas), cada una dentro de un tmux propio de la demo con una pantalla fija de Claude Code, para que salgan la caja de escribir, la vista Terminal, la línea de estado y la pregunta con sus botones.
+- Repos git reales con cambios sin commitear, un `gh` falso con PRs inventadas (no sale nada a la red) y los datos de la vista «Equipo» ya recogidos, de cuatro personas inventadas.
+- Su propia configuración, caché y servidor tmux: no ve tus sesiones ni toca tu `~/.config/clawgraph`.
+
+```bash
+python3 docs/capturas/demo.py            # en http://localhost:8767/; Ctrl+C la para y lo borra todo
+python3 docs/capturas/demo.py --port 9000 --dir /tmp/demo   # otra carpeta (se conserva al salir)
+```
+
+La primera vez la página se recarga una vez para ponerse en inglés (el idioma de la demo). Las capturas son de 1600 × 1000 (la de PRs, de 1600 × 600), con el tema Retro.
 
 ## Créditos
 
