@@ -171,7 +171,7 @@ Para una sesión que ya está abierta: haz `/exit` en ella y retómala con el co
 
 El botón **Sesiones** abre el gestor de sesiones: todas tus conversaciones de Claude Code (las 300 más recientes, y además siempre las favoritas, las que están en una carpeta y las archivadas), con un buscador por nombre, título, carpeta de trabajo, repo o rama.
 
-- **A la izquierda:** Todas · Abiertas · Favoritas · Recientes · tus carpetas · Sin carpeta · Archivadas, con cuántas hay en cada una. **Recientes** son las 10 últimas conversaciones en usarse (abiertas o no, sin las archivadas), de la más reciente a la más antigua.
+- **A la izquierda:** Todas · Abiertas · Favoritas · Recientes · tus carpetas · Sin carpeta · Archivadas, con cuántas hay en cada una. **Recientes** son las 10 últimas conversaciones en usarse (abiertas, cerradas o archivadas: al cerrar una sesión desde el visor se archiva), de la más reciente a la más antigua.
 - **En cada sesión:**
   - **La estrella** la añade a favoritas o la quita. Las favoritas llevan una estrella en su tarjeta.
   - **El lápiz** le cambia el nombre (el mismo que el lápiz de las tarjetas). Enter guarda, Esc cancela y vacío vuelve al nombre original.

@@ -3429,12 +3429,20 @@ async function refreshPane(jump) {
     const wasBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 60;
     let pre = body.querySelector('pre.screen');
     if (!pre) { body.innerHTML = '<pre class="screen"></pre>'; pre = body.querySelector('pre.screen'); }
-    pre.innerHTML = d.ok ? ansiToHtml(d.text.replace(/\s+$/, '')) : esc(d.error || t('Error leyendo la pantalla'));
+    // Reescribir la pantalla borra la selección: solo si ha cambiado, y nunca mientras seleccionas (botón pulsado)
+    // ni con texto seleccionado dentro (para copiarlo). Al quitar la selección se pone al día en el segundo siguiente.
+    const html = d.ok ? ansiToHtml(d.text.replace(/\s+$/, '')) : esc(d.error || t('Error leyendo la pantalla'));
+    const sel = window.getSelection(), selIn = sel && !sel.isCollapsed && sel.rangeCount && pre.contains(sel.getRangeAt(0).commonAncestorContainer);
+    if (html !== pre._html && !termSelecting && !selIn) { pre.innerHTML = html; pre._html = html; }
     if (wasBottom || jump) body.scrollTop = body.scrollHeight;
   } catch (e) { /* servidor caído: lo indica el poll principal */ }
   paneBusy = false;
 }
 setInterval(() => refreshPane(false), 1000);
+// botón pulsado sobre la pantalla de la terminal: se está seleccionando texto (refreshPane no la reescribe)
+let termSelecting = false;
+$('convBody').addEventListener('mousedown', (e) => { if (e.button === 0 && e.target.closest('pre.screen')) termSelecting = true; });
+document.addEventListener('mouseup', () => { termSelecting = false; });
 
 // ---------- PRs ----------
 const MERGE_STATE = {
@@ -3641,7 +3649,8 @@ function smRows(view) {
   const vis = all.filter(r => !r.archived || live(r));
   if (view === 'open') return vis.filter(live);
   if (view === 'fav') return vis.filter(r => fav.has(r.id));
-  if (view === 'recent') return [...vis].sort((a, b) => b.mtime - a.mtime).slice(0, SM_RECENT);  // las últimas en usarse
+  // las últimas en usarse, también las archivadas (al cerrar una sesión desde el visor se archiva: sin ellas, aquí no quedaría casi nada)
+  if (view === 'recent') return [...all].sort((a, b) => b.mtime - a.mtime).slice(0, SM_RECENT);
   if (view === 'none') return vis.filter(r => !lib.placement[r.id]);
   if (view.startsWith('f:')) return vis.filter(r => lib.placement[r.id] === view.slice(2));
   return vis;

@@ -1276,6 +1276,10 @@ class Store:
                     continue
                 seen.add(sid)
                 prev = self.sessions.get(sid, {})
+                # una sesión nueva mientras hay alguna «arrancando»: scan_tmux en esta misma vuelta (y no a los 3 s), para
+                # que la provisional tmux:<nombre> desaparezca a la vez que aparece la real y no salgan dos nodos
+                if not prev and self.launched:
+                    self.last_tmux = 0
                 sock = info.get("messagingSocketPath") or ""
                 socks = set(prev.get("sockets", []))
                 if sock:
