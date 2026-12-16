@@ -671,7 +671,6 @@
     "{pct}% ({used} de {total} tokens)": "{pct}% ({used} of {total} tokens)",
     "{state} hace {dur}": "{state} {dur} ago",
     "{x} gastado · se reinicia: {d}": "{x} spent · resets: {d}",
-    "«En qué trabaja» agrupa commits y PRs por la primera clave de ticket (tipo ABC-123) de la rama, el título de la PR o el mensaje del commit; sin clave, por repositorio. Los merges sin ticket (sincronizar develop con main) cuentan como actividad, pero no como tema.": "“Working on” groups commits and PRs by the first ticket key (like ABC-123) in the branch, the PR title or the commit message; without a key, by repository. Merges without a ticket (syncing develop with main) count as activity, but not as a topic.",
     "«Todas» (sin pestaña)": "“All” (no tab)",
     "«{name}» sale de «{tab}»: solo estará en «Todas»": "“{name}” removed from “{tab}”: it will only be in “All”",
     "«{name}» → pestaña «{tab}»": "“{name}” → tab “{tab}”",
@@ -704,7 +703,8 @@
     "Además se revisan siempre los repos en los que cada persona ha tenido commits o PRs en los últimos 90 días, y los commits de la rama principal, las PRs y las reviews se buscan en todo GitHub.": "Repos where each person has had commits or PRs in the last 90 days are always checked too, and commits on the main branch, PRs and reviews are searched across all of GitHub.",
     "Añadir repo (dueño/nombre o su URL)": "Add repo (owner/name or its URL)",
     "{repos} rama a rama": "{repos} branch by branch",
-    "El equipo está vacío. Añade abajo a las personas que quieras seguir por su login de GitHub y pulsa «Actualizar ahora».": "The team is empty. Add the people you want to follow by their GitHub login below and press “Update now”."
+    "El equipo está vacío. Añade abajo a las personas que quieras seguir por su login de GitHub y pulsa «Actualizar ahora».": "The team is empty. Add the people you want to follow by their GitHub login below and press “Update now”.",
+    "«En qué trabaja» agrupa commits y PRs por la primera clave de ticket (tipo ABC-123) de la rama, el título de la PR o el mensaje del commit; sin clave, por repositorio. Los merges sin ticket (sincronizar una rama con otra) cuentan como actividad, pero no como tema.": "“Working on” groups commits and PRs by the first ticket key (like ABC-123) in the branch, the PR title or the commit message; without a key, by repository. Merges without a ticket (syncing one branch with another) count as activity, but not as a topic."
   },
   "fr": {
     "#{n} mergeada en {b}": "#{n} mergée dans {b}",
@@ -1378,7 +1378,6 @@
     "{pct}% ({used} de {total} tokens)": "{pct} % ({used} sur {total} tokens)",
     "{state} hace {dur}": "{state} il y a {dur}",
     "{x} gastado · se reinicia: {d}": "{x} dépensé · réinitialisation : {d}",
-    "«En qué trabaja» agrupa commits y PRs por la primera clave de ticket (tipo ABC-123) de la rama, el título de la PR o el mensaje del commit; sin clave, por repositorio. Los merges sin ticket (sincronizar develop con main) cuentan como actividad, pero no como tema.": "« Travaille sur » regroupe commits et PRs par la première clé de ticket (du type ABC-123) de la branche, du titre de la PR ou du message du commit ; sans clé, par dépôt. Les merges sans ticket (synchroniser develop avec main) comptent comme activité, mais pas comme sujet.",
     "«Todas» (sin pestaña)": "«Tous» (sans onglet)",
     "«{name}» sale de «{tab}»: solo estará en «Todas»": "« {name} » retiré de « {tab} » : il ne sera plus que dans « Tous »",
     "«{name}» → pestaña «{tab}»": "« {name} » → onglet « {tab} »",
@@ -1411,7 +1410,8 @@
     "Además se revisan siempre los repos en los que cada persona ha tenido commits o PRs en los últimos 90 días, y los commits de la rama principal, las PRs y las reviews se buscan en todo GitHub.": "Les dépôts où chaque personne a eu des commits ou des PRs ces 90 derniers jours sont aussi toujours analysés, et les commits de la branche principale, les PRs et les revues sont recherchés dans tout GitHub.",
     "Añadir repo (dueño/nombre o su URL)": "Ajouter un dépôt (propriétaire/nom ou son URL)",
     "{repos} rama a rama": "{repos} branche par branche",
-    "El equipo está vacío. Añade abajo a las personas que quieras seguir por su login de GitHub y pulsa «Actualizar ahora».": "L’équipe est vide. Ajoute ci-dessous les personnes que tu veux suivre par leur login GitHub, puis appuie sur « Mettre à jour »."
+    "El equipo está vacío. Añade abajo a las personas que quieras seguir por su login de GitHub y pulsa «Actualizar ahora».": "L’équipe est vide. Ajoute ci-dessous les personnes que tu veux suivre par leur login GitHub, puis appuie sur « Mettre à jour ».",
+    "«En qué trabaja» agrupa commits y PRs por la primera clave de ticket (tipo ABC-123) de la rama, el título de la PR o el mensaje del commit; sin clave, por repositorio. Los merges sin ticket (sincronizar una rama con otra) cuentan como actividad, pero no como tema.": "« Travaille sur » regroupe commits et PRs par la première clé de ticket (du type ABC-123) de la branche, du titre de la PR ou du message du commit ; sans clé, par dépôt. Les merges sans ticket (synchroniser une branche avec une autre) comptent comme activité, mais pas comme sujet."
   },
   "de": {
     "#{n} mergeada en {b}": "#{n} in {b} gemergt",
@@ -2085,7 +2085,6 @@
     "{pct}% ({used} de {total} tokens)": "{pct} % ({used} von {total} Tokens)",
     "{state} hace {dur}": "{state} vor {dur}",
     "{x} gastado · se reinicia: {d}": "{x} verbraucht · zurückgesetzt: {d}",
-    "«En qué trabaja» agrupa commits y PRs por la primera clave de ticket (tipo ABC-123) de la rama, el título de la PR o el mensaje del commit; sin clave, por repositorio. Los merges sin ticket (sincronizar develop con main) cuentan como actividad, pero no como tema.": "„Arbeitet an“ gruppiert Commits und PRs nach dem ersten Ticket-Schlüssel (etwa ABC-123) im Branch, im PR-Titel oder in der Commit-Nachricht; ohne Schlüssel nach Repository. Merges ohne Ticket (develop mit main synchronisieren) zählen als Aktivität, aber nicht als Thema.",
     "«Todas» (sin pestaña)": "„Alle“ (kein Tab)",
     "«{name}» sale de «{tab}»: solo estará en «Todas»": "„{name}“ aus „{tab}“ entfernt: nur noch in „Alle“",
     "«{name}» → pestaña «{tab}»": "„{name}“ → Tab „{tab}“",
@@ -2118,6 +2117,7 @@
     "Además se revisan siempre los repos en los que cada persona ha tenido commits o PRs en los últimos 90 días, y los commits de la rama principal, las PRs y las reviews se buscan en todo GitHub.": "Außerdem werden immer die Repos geprüft, in denen jemand in den letzten 90 Tagen Commits oder PRs hatte, und Commits im Haupt-Branch, PRs und Reviews werden auf ganz GitHub gesucht.",
     "Añadir repo (dueño/nombre o su URL)": "Repo hinzufügen (Besitzer/Name oder URL)",
     "{repos} rama a rama": "{repos} Branch für Branch",
-    "El equipo está vacío. Añade abajo a las personas que quieras seguir por su login de GitHub y pulsa «Actualizar ahora».": "Das Team ist leer. Füge unten die Personen, denen du folgen willst, mit ihrem GitHub-Login hinzu und drücke „Jetzt aktualisieren“."
+    "El equipo está vacío. Añade abajo a las personas que quieras seguir por su login de GitHub y pulsa «Actualizar ahora».": "Das Team ist leer. Füge unten die Personen, denen du folgen willst, mit ihrem GitHub-Login hinzu und drücke „Jetzt aktualisieren“.",
+    "«En qué trabaja» agrupa commits y PRs por la primera clave de ticket (tipo ABC-123) de la rama, el título de la PR o el mensaje del commit; sin clave, por repositorio. Los merges sin ticket (sincronizar una rama con otra) cuentan como actividad, pero no como tema.": "„Arbeitet an“ gruppiert Commits und PRs nach dem ersten Ticket-Schlüssel (etwa ABC-123) im Branch, im PR-Titel oder in der Commit-Nachricht; ohne Schlüssel nach Repository. Merges ohne Ticket (einen Branch mit einem anderen synchronisieren) zählen als Aktivität, aber nicht als Thema."
   }
 }

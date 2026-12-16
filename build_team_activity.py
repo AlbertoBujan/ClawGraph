@@ -294,7 +294,7 @@ def build_streams(commits, prs, open_prs):
     for c in commits:
         t = c["tickets"][0] if c["tickets"] else None
         if c["merge"] and not t:
-            continue  # sincronizar ramas (develop→main): actividad, no «en qué»
+            continue  # sincronizar ramas (merge sin ticket): actividad, no «en qué»
         s = get(t or f"repo:{c['repo']}", t)
         s["commits"] += 1
         if c["repo"] not in s["repos"]:

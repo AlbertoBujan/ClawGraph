@@ -4093,7 +4093,7 @@ async function teamRepoAction(op, repo) {
 const T_FOOT = `<div class="tfoot">
   <p>${t('Mide la actividad visible en GitHub a través de tu gh (lo público y lo privado a lo que tengas acceso): commits en cualquier rama, PRs y reviews. No ve análisis, reuniones, soporte ni el trabajo fuera de GitHub, así que una alerta roja significa «pregúntale», no «no trabaja».')}</p>
   <p>${t('Los commits incluyen los merges, como el perfil de GitHub. Los días laborables son de lunes a viernes, contados desde la fecha hasta hoy (un viernes visto el lunes cuenta 1).')}</p>
-  <p>${t('«En qué trabaja» agrupa commits y PRs por la primera clave de ticket (tipo ABC-123) de la rama, el título de la PR o el mensaje del commit; sin clave, por repositorio. Los merges sin ticket (sincronizar develop con main) cuentan como actividad, pero no como tema.')}</p></div>`;
+  <p>${t('«En qué trabaja» agrupa commits y PRs por la primera clave de ticket (tipo ABC-123) de la rama, el título de la PR o el mensaje del commit; sin clave, por repositorio. Los merges sin ticket (sincronizar una rama con otra) cuentan como actividad, pero no como tema.')}</p></div>`;
 function teamStatusHtml() {
   const tm = S.team || {};
   if (tm.running) return `<span class="run">${t('Actualizando desde GitHub… {progreso}', { progreso: esc(tm.progress || '') })}</span>`;
