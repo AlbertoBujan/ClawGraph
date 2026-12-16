@@ -554,6 +554,63 @@
   .launchbtn.big { padding: 7px 14px; margin-left: 10px; }
   .launchbtn.newbtn { padding: 4px 7px; display: grid; place-items: center; }
   .launchbtn.newbtn .pi { width: 16px; height: 16px; }
+  .setbtn + .setbtn { margin-left: -6px; }
+  .setbtn .pi { width: 16px; height: 16px; }
+  /* ---------- bienvenida (sin ninguna sesión) ---------- */
+  .app.sinsesiones { grid-template-rows: auto 1fr auto; }
+  .app.sinsesiones .sessions { overflow: auto; align-items: center; justify-content: center; padding: 24px 16px; }
+  .app.sinsesiones :is(.graph, .greset, .gtabs) { display: none !important; }
+  .welcome { display: flex; gap: 26px; align-items: flex-start; max-width: 760px; margin: auto; background: var(--panel); border: 1px solid var(--border2); border-radius: 14px; padding: 24px 28px; }
+  .welcome .bigcrab { flex: none; width: calc(40 * var(--crab-u, 1px) * 2); height: calc(40 * var(--crab-u, 1px) * 2); image-rendering: pixelated; shape-rendering: crispEdges; }
+  .welcome h2 { margin: 0 0 4px; font-size: 18px; }
+  .welcome .wlead { color: var(--muted); margin: 0 0 14px; }
+  .wsteps { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: ws; }
+  .wsteps li { position: relative; padding-left: 34px; line-height: 1.5; }
+  .wsteps li::before { counter-increment: ws; content: counter(ws); position: absolute; left: 0; top: -1px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #1a0f0a; font-weight: 700; font-size: 12px; display: grid; place-items: center; }
+  .wsteps li .launchbtn { margin: 6px 0 2px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; }
+  .wnote { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--border); padding-top: 12px; margin: 0; }
+  .wnote .pi { flex: none; margin-top: 2px; }
+  .wnote code, .helpm code { font-family: var(--mono); font-size: 12px; background: var(--panel2); border-radius: 4px; padding: 0 4px; }
+  .wlinks { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .linkbtn { background: transparent; border: 1px solid var(--border2); color: var(--muted); border-radius: 7px; padding: 4px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .linkbtn:hover { color: var(--text); border-color: var(--muted); }
+  /* ---------- recorrido guiado ---------- */
+  .tour { position: fixed; inset: 0; z-index: 80; display: none; }
+  .tour.show { display: block; }
+  .tour .tblock { position: absolute; inset: 0; }
+  .tour .thole { position: absolute; border-radius: 10px; box-shadow: 0 0 0 2px var(--accent), 0 0 0 9999px rgba(0,0,0,.6); pointer-events: none; transition: left .25s, top .25s, width .25s, height .25s; }
+  .tour .thole.none { width: 0 !important; height: 0 !important; box-shadow: 0 0 0 9999px rgba(0,0,0,.6); }
+  .tour .tbub { position: absolute; width: min(360px, calc(100vw - 24px)); background: var(--panel); border: 1px solid var(--border2); border-radius: 12px; padding: 14px 16px 12px; box-shadow: 0 14px 40px rgba(0,0,0,.5); display: flex; gap: 12px; transition: left .25s, top .25s; }
+  .tour .tbub .crab { flex: none; width: calc(40 * var(--crab-u, 1px)); height: calc(40 * var(--crab-u, 1px)); margin-top: 2px; }
+  .tour .tbub .tbody { flex: 1; min-width: 0; }
+  .tour .tbub h4 { margin: 0 0 4px; font-size: 14px; }
+  .tour .tbub p { margin: 0 0 6px; color: var(--muted); line-height: 1.5; }
+  .tour .tbub p b { color: var(--text); }
+  .tour .tfoot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .tour .tfoot .tn { color: var(--faint); font-size: 12px; margin-right: auto; white-space: nowrap; }
+  .tour .tfoot button { border-radius: 7px; padding: 5px 12px; cursor: pointer; font-weight: 600; border: 1px solid var(--border2); background: transparent; color: var(--muted); }
+  .tour .tfoot button:hover { color: var(--text); }
+  .tour .tfoot .tnext { background: var(--accent); border-color: var(--accent); color: #1a0f0a; }
+  .tour .tfoot .tnext:hover { color: #1a0f0a; filter: brightness(1.08); }
+  .tour .tfoot .tskip { border-color: transparent; }
+  /* ---------- idioma la primera vez ---------- */
+  .modal.langm { width: min(520px, 92vw); }
+  .langm .lhead { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .langm .lhead .crab { flex: none; width: calc(40 * var(--crab-u, 1px)); height: calc(40 * var(--crab-u, 1px)); }
+  .langm .lhead h3 { margin: 0 0 2px; }
+  .langm .lhead .hint { margin: 0; }
+  .langm .thopts { grid-template-columns: 1fr 1fr; margin-bottom: 4px; }
+  /* ---------- ayuda («Cómo funciona») ---------- */
+  .modal.helpm { width: min(720px, 94vw); max-height: 88vh; display: flex; flex-direction: column; }
+  .helpm .helpbody { overflow: auto; padding-right: 6px; }
+  .helpm h4 { margin: 16px 0 6px; font-size: 13.5px; color: var(--text); display: flex; align-items: center; gap: 7px; }
+  .helpm h4 .pi { color: var(--accent); }
+  .helpm p { margin: 0 0 8px; color: var(--muted); line-height: 1.55; }
+  .helpm ul { margin: 0 0 8px; padding-left: 18px; color: var(--muted); line-height: 1.55; }
+  .helpm li { margin-bottom: 3px; }
+  .helpm b { color: var(--text); }
+  .helpm .pill { display: inline-block; margin: 0 6px 0 0; vertical-align: 1px; animation: none; }
+  .helpm .pill::before { animation: none; }
   .modal.newm { width: min(640px, 94vw); max-height: 88vh; display: flex; flex-direction: column; }
   /* selector de carpetas propio (openDirPicker) */
   .fpick { display: flex; flex-direction: column; gap: 8px; min-height: 0; max-width: 620px; padding: 0 3px 3px 0; }
@@ -793,13 +850,22 @@
   /* botones con relieve de 8 bits: luz arriba a la izquierda, sombra abajo a la derecha; al pulsar se hunden */
   [data-theme=retro] :is(.seg, .launchbtn, .setbtn, .tbtn, .cmpbtn, .more, .greset, .btnmerge, .modal .btns button, .composer .send, .composer .stop,
     .composer .keys button, .menucard .mopt, .menucard .dmod, .menucard .dkeys button, .menucard .mfoot button, .menucard .mfree .send, .menucard .dseg,
-    .updbar button, .convhead .x, .agdrawer .agt1 .x, .repohead button, .smnav .smnew, .smrow .sa button, .tasee, .smnav .h button, .gtabs .gadd, .thopt) {
+    .updbar button, .convhead .x, .agdrawer .agt1 .x, .repohead button, .smnav .smnew, .smrow .sa button, .tasee, .smnav .h button, .gtabs .gadd, .thopt, .linkbtn, .tour .tfoot button) {
     border: 2px solid #000 !important; box-shadow: inset -2px -2px 0 rgba(0,0,0,.45), inset 2px 2px 0 rgba(255,255,255,.18); }
   [data-theme=retro] .seg { box-shadow: 3px 3px 0 #000; } [data-theme=retro] .seg button + button { border-left: 2px solid #000; }
   [data-theme=retro] .seg button.on { background: var(--accent); color: #1a0f0a; }
   [data-theme=retro] .seg button.on .vbadge { background: #1a0f0a; }
-  [data-theme=retro] :where(.launchbtn, .setbtn, .tbtn, .cmpbtn, .more, .greset, .convhead .x, .agdrawer .agt1 .x, .smrow .sa button, .tasee, .smnav .h button, .gtabs .gadd, .modal .cancel, .composer .keys button, .menucard .mfoot button) { background: var(--panel2); }
+  [data-theme=retro] :where(.launchbtn, .setbtn, .tbtn, .cmpbtn, .more, .greset, .convhead .x, .agdrawer .agt1 .x, .smrow .sa button, .tasee, .smnav .h button, .gtabs .gadd, .modal .cancel, .composer .keys button, .menucard .mfoot button, .linkbtn, .tour .tfoot button:not(.tnext)) { background: var(--panel2); }
   [data-theme=retro] .launchbtn { background: var(--accent); color: #1a0f0a; }
+  [data-theme=retro] :is(.welcome, .tour .tbub) { border: 2px solid var(--border2); box-shadow: 0 0 0 2px #000, 6px 6px 0 #000; }
+  [data-theme=retro] .welcome h2, [data-theme=retro] .tour .tbub h4 { font-family: var(--arcade); font-size: 12px; font-weight: 400; line-height: 1.5; color: var(--accent); }
+  [data-theme=retro] .wsteps li::before { border: 2px solid #000; font-family: var(--arcade); font-size: 8px; font-weight: 400; }
+  [data-theme=retro] .tour .thole { box-shadow: 0 0 0 3px var(--accent), 0 0 0 5px #000, 0 0 0 9999px rgba(5,4,15,.7); transition-timing-function: steps(4, end); }
+  [data-theme=retro] .tour .thole.none { box-shadow: 0 0 0 9999px rgba(5,4,15,.7); }
+  [data-theme=retro] .tour .tbub { transition-timing-function: steps(4, end); }
+  [data-theme=retro] .tour .tfoot .tnext:hover { background: color-mix(in srgb, var(--accent) 78%, #fff); filter: none; }
+  [data-theme=retro] .helpm h4 { font-family: var(--arcade); font-size: 8px; font-weight: 400; color: var(--accent); }
+  [data-theme=retro] :is(.wnote code, .helpm code) { border: 1px solid #000; }
   [data-theme=retro] .launchbtn:hover { background: color-mix(in srgb, var(--accent) 78%, #fff); }
   [data-theme=retro] :is(button, .thopt):active:not(:disabled) { box-shadow: inset 2px 2px 0 rgba(0,0,0,.5) !important; transform: translate(1px, 1px); }
   /* campos de texto hundidos */
@@ -1003,6 +1069,7 @@ requestAnimationFrame(() => {
       <button data-v="team" data-i18n-t title="¿Está trabajando cada persona del equipo y en qué? (actividad en GitHub)"><span data-i18n>Equipo</span><span class="vbadge" id="teamBadge"></span></button>
     </div>
     <button class="launchbtn" id="launchBtn" data-i18n-t title="Abrir, organizar (favoritas, carpetas, nombres) y arrancar sesiones de Claude Code"><svg class="pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg> <span data-i18n>Sesiones</span></button>
+    <button class="setbtn" id="helpBtn" data-i18n-t title="Cómo funciona" aria-label="Cómo funciona"></button>
     <button class="setbtn" id="settingsBtn" data-i18n-t title="Ajustes" aria-label="Ajustes"></button>
   </header>
 
@@ -1030,6 +1097,7 @@ requestAnimationFrame(() => {
 <div class="updbar" id="updbar"><span data-i18n>Hay una versión nueva del visor.</span> <button onclick="cgReload()" data-i18n>Recargar</button></div>
 <div class="cardmenu" id="cardMenu"></div>
 <div class="modalbg" id="modalbg"><div class="modal" id="modal"></div></div>
+<div class="tour" id="tour"><div class="tblock"></div><div class="thole" id="tourHole"></div><div class="tbub" id="tourBub" role="dialog" aria-live="polite"></div></div>
 
 <svg width="0" height="0" style="position:absolute"><defs id="markers"></defs></svg>
 
@@ -1039,10 +1107,11 @@ requestAnimationFrame(() => {
 // texto en español tal cual (con sus {var}), y sin traducción se queda en español. El idioma (localStorage 'cg.lang')
 // se lee al cargar; cambiarlo recarga la página. Lo que se envía a las sesiones o al servidor no se traduce.
 const LANGS = [
-  { id: 'es', name: 'Español', desc: 'Toda la interfaz en español.', locale: 'es-ES' },
-  { id: 'en', name: 'English', desc: 'The whole interface in English.', locale: 'en-GB' },
-  { id: 'fr', name: 'Français', desc: 'Toute l’interface en français.', locale: 'fr-FR' },
-  { id: 'de', name: 'Deutsch', desc: 'Die gesamte Oberfläche auf Deutsch.', locale: 'de-DE' },
+  // ask y hint: los del selector de la primera vez, cada uno en su idioma (aún no se sabe cuál traducir)
+  { id: 'es', name: 'Español', desc: 'Toda la interfaz en español.', locale: 'es-ES', ask: 'Elige el idioma de ClawGraph', hint: 'Puedes cambiarlo cuando quieras en Ajustes.' },
+  { id: 'en', name: 'English', desc: 'The whole interface in English.', locale: 'en-GB', ask: 'Choose the language for ClawGraph', hint: 'You can change it any time in Settings.' },
+  { id: 'fr', name: 'Français', desc: 'Toute l’interface en français.', locale: 'fr-FR', ask: 'Choisis la langue de ClawGraph', hint: 'Tu peux la changer à tout moment dans Réglages.' },
+  { id: 'de', name: 'Deutsch', desc: 'Die gesamte Oberfläche auf Deutsch.', locale: 'de-DE', ask: 'Wähle die Sprache für ClawGraph', hint: 'Du kannst sie jederzeit in den Einstellungen ändern.' },
 ];
 const LANG = (() => { try { const l = localStorage.getItem('cg.lang'); if (LANGS.some(x => x.id === l)) return l; } catch {} return 'es'; })();
 const LOCALE = LANGS.find(x => x.id === LANG).locale;
@@ -1404,8 +1473,15 @@ function renderSessions(all) {
   // en el grafo, solo las tarjetas de la pestaña activa (en «Todas», todas)
   const tab = S.view === 'graph' ? curGtab() : 'all';
   const list = Object.values(S.sessions).filter(s => (s.live || stats[s.id]) && !isHidden(s.id) && (tab === 'all' || gtabOf(s.id) === tab)).sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
-  if (!list.length && tab !== 'all') { $('sessions').innerHTML = `<div class="note" style="padding:6px 2px;display:flex;align-items:center">${t('No hay sesiones en la pestaña «{tab}».', { tab: esc(gtabName(tab)) })}<button class="launchbtn big" data-launch="new" title="${t('La sesión nueva entrará en esta pestaña')}">+ ${t('Arrancar una sesión aquí')}</button></div>`; renderCardMenu(); return; }
-  if (!list.length) { $('sessions').innerHTML = `<div class="note" style="padding:6px 2px;display:flex;align-items:center">${t('No hay sesiones de Claude Code abiertas.')}<button class="launchbtn big" data-launch="new">+ ${t('Arrancar una sesión')}</button></div>`; return; }
+  if (!list.length && tab !== 'all') { document.querySelector('.app').classList.remove('sinsesiones'); $('sessions').innerHTML = `<div class="note" style="padding:6px 2px;display:flex;align-items:center">${t('No hay sesiones en la pestaña «{tab}».', { tab: esc(gtabName(tab)) })}<button class="launchbtn big" data-launch="new" title="${t('La sesión nueva entrará en esta pestaña')}">+ ${t('Arrancar una sesión aquí')}</button></div>`; renderCardMenu(); return; }
+  // sin ninguna sesión: la bienvenida ocupa el hueco del grafo (.app.sinsesiones); fuera de «Equipo», que no tiene tarjetas
+  const welcome = !list.length && S.view !== 'team';
+  document.querySelector('.app').classList.toggle('sinsesiones', welcome);
+  if (!list.length) {
+    // solo si no está ya: reescribirla en cada consulta quitaría el foco y el hover de sus botones
+    if (S._cardsHtml !== 'welcome' || !$('sessions').querySelector('.welcome')) { $('sessions').innerHTML = welcomeHtml(); S._cardsHtml = 'welcome'; }
+    return;
+  }
   const cardsHtml = list.map(s => {
     const st = stats[s.id] || { out: 0, in: 0, p: 0 };
     const sel = S.view === 'prs' ? S.convSid === s.id : convShown() && S.convSid === s.id;
@@ -1425,6 +1501,24 @@ function renderSessions(all) {
   // solo si ha cambiado: reescribirlas en cada consulta reiniciaría el parpadeo de «● Trabajando» y el hover
   if (cardsHtml !== S._cardsHtml || !$('sessions').querySelector('.card')) { $('sessions').innerHTML = cardsHtml; S._cardsHtml = cardsHtml; }
   renderCardMenu();
+}
+
+// La bienvenida, cuando no hay ninguna sesión: Clawd y tres pasos para empezar.
+function welcomeHtml() {
+  return `<div class="welcome">
+    ${crabSvg('#d77757', 'idle', '', 'bigcrab')}
+    <div>
+      <h2>${t('Te doy la bienvenida a ClawGraph')}</h2>
+      <p class="wlead">${t('Aquí ves en vivo tus sesiones de Claude Code: qué hace cada una y qué se dicen entre ellas.')}</p>
+      <ol class="wsteps">
+        <li>${t('<b>Arranca una sesión</b> con el botón + de arriba, o con este:')}<br><button class="launchbtn" data-launch="new">+ ${t('Arrancar una sesión')}</button></li>
+        <li>${t('<b>Mírala trabajar.</b> Sale como tarjeta y como nodo del grafo. Haz clic en ella para ver su conversación y escribirle.')}</li>
+        <li>${t('<b>Arranca otra.</b> Cuando las sesiones se envían mensajes (SendMessage), aparecen flechas entre ellas con el número de mensajes.')}</li>
+      </ol>
+      <p class="wnote">${pi('terminal')}<span>${t('Las sesiones que abres en tu propia terminal también salen aquí. Para escribirles desde ClawGraph tienen que ir dentro de tmux: arráncalas con el botón + o con <code>cgclaude</code>.')}</span></p>
+      <div class="wlinks"><button class="linkbtn" data-help>${pi('question')} ${t('Cómo funciona')}</button></div>
+    </div>
+  </div>`;
 }
 
 // ---------- render: grafo ----------
@@ -3253,7 +3347,7 @@ function openRename(sid) {
   if ($('rnReset')) $('rnReset').onclick = () => save('');
   inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(inp.value); } };
 }
-function closeModal() { $('modalbg').classList.remove('show'); $('modal').classList.remove('wide', 'setm', 'chgm', 'newm'); }
+function closeModal() { if ($('modal').classList.contains('langm')) return langChoose(LANG); $('modalbg').classList.remove('show'); $('modal').classList.remove('wide', 'setm', 'chgm', 'newm', 'helpm', 'langm'); }
 
 // ---------- cambios sin commitear: clic en el contador de la tarjeta (changesBadge) ----------
 // GET /api/changes?sid= (git status + git diff --numstat HEAD en la carpeta de la sesión, que pone el servidor).
@@ -3848,6 +3942,7 @@ $('settingsBtn').innerHTML = pi('gear');
 const SETTINGS = [
   { id: 'tema', name: t('Tema'), icon: 'palette', body: setThemeBody },
   { id: 'idioma', name: t('Idioma'), icon: 'globe', body: setLangBody },
+  { id: 'ayuda', name: t('Ayuda'), icon: 'question', body: setHelpBody },
 ];
 let SET_SEC = 'tema';
 try { if (localStorage.getItem('cg.setsec')) { SET_SEC = localStorage.getItem('cg.setsec'); localStorage.removeItem('cg.setsec'); setTimeout(() => openSettings(), 0); } } catch {}
@@ -3870,6 +3965,12 @@ function setLangBody() {
       <div class="thd">${esc(l.desc)}</div></button>`).join('')}</div>
     <div class="hint">${t('Al cambiar de idioma, la página se recarga.')}</div>`;
 }
+function setHelpBody() {
+  return `<div class="setsec">${t('Ayuda')}</div>
+    <p class="note">${t('Clawd te enseña cada parte de ClawGraph en unos pocos pasos.')}</p>
+    <div class="wlinks"><button class="linkbtn" data-tour>${pi('eye')} ${t('Ver el recorrido otra vez')}</button>
+    <button class="linkbtn" data-help>${pi('question')} ${t('Cómo funciona')}</button></div>`;
+}
 function openSettings(sec) {
   if (sec) SET_SEC = sec;
   const cur = SETTINGS.find(x => x.id === SET_SEC) || SETTINGS[0];
@@ -3888,14 +3989,226 @@ function openSettings(sec) {
   m.querySelectorAll('[data-lang-id]').forEach(b => b.onclick = () => {
     if (b.dataset.langId === LANG) return;
     try { localStorage.setItem('cg.lang', b.dataset.langId); localStorage.setItem('cg.setsec', 'idioma'); } catch {}
-    cgReload();  // los textos se traducen al pintarlos: lo más seguro es volver a cargar
+    postJSON('/api/firstrun', { lang: b.dataset.langId }).catch(() => {}).finally(cgReload);  // para las ventanas nuevas  // los textos se traducen al pintarlos: lo más seguro es volver a cargar
   });
   m.querySelector('.setnav .on')?.focus();
 }
 $('settingsBtn').onclick = () => openSettings();
+$('helpBtn').innerHTML = pi('question');
+$('helpBtn').onclick = () => openHelp();
+
+// ---------- ayuda: «Cómo funciona» ----------
+// Página corta para quien no conoce la app (la documentación completa es README.es.md).
+function openHelp() {
+  const st = (k, txt) => `<li><span class="pill ${k}">${esc(statusLabel(k))}</span>${txt}</li>`;
+  $('modal').className = 'modal helpm';
+  $('modal').innerHTML = `<div class="smhead"><h3>${t('Cómo funciona')}</h3><button class="x" id="helpClose" title="${t('Cerrar (Esc)')}">✕</button></div>
+    <div class="helpbody">
+      <p>${t('ClawGraph te enseña en vivo las sesiones de Claude Code abiertas en este equipo y los mensajes que se envían entre ellas. También puedes escribirles, arrancar sesiones nuevas y mergear PRs.')}</p>
+      <h4>${pi('eye')}${t('Qué es cada cosa')}</h4>
+      <ul>
+        <li>${t('<b>Tarjetas</b>: una por sesión, arriba. Resumen de lo que hace cada una.')}</li>
+        <li>${t('<b>Grafo</b>: cada sesión es un círculo (un nodo) y los mensajes entre sesiones son flechas.')}</li>
+        <li>${t('<b>Conversación</b>: al hacer clic en una sesión, se abre a la derecha todo lo que ha hecho, como un chat. Desde ahí puedes escribirle.')}</li>
+        <li>${t('<b>Chat entre sesiones</b>: al hacer clic en una flecha, ves los mensajes que se han enviado esas dos sesiones. Solo se puede leer.')}</li>
+        <li>${t('<b>Sesiones</b>: todas tus conversaciones, también las cerradas. Puedes reabrirlas, ponerles nombre, marcarlas como favoritas y ordenarlas en carpetas.')}</li>
+        <li>${t('<b>PRs</b>: las pull requests abiertas de los repositorios de tus sesiones, con sus checks. Puedes mergearlas desde aquí.')}</li>
+        <li>${t('<b>Equipo</b>: en qué trabaja cada persona de tu equipo, según su actividad en GitHub. No tiene que ver con las sesiones.')}</li>
+      </ul>
+      <h4>${pi('menu')}${t('Las tarjetas')}</h4>
+      <p>${t('Arriba a la derecha de cada tarjeta va el estado de la sesión:')}</p>
+      <ul>
+        ${st('busy', t('Claude está haciendo algo.'))}
+        ${st('waiting', t('Claude espera que le contestes: un permiso o una pregunta. Puedes contestar desde su conversación.'))}
+        ${st('idle', t('Ha terminado y espera tu siguiente mensaje.'))}
+        ${st('ended', t('La sesión se ha cerrado. Puedes reabrirla desde su menú ⋮ o desde Sesiones.'))}
+      </ul>
+      <p>${t('<b>La barra de contexto</b> dice cuánta memoria de la conversación lleva usada: verde por debajo del 50 %, ámbar hasta el 80 % y rojo a partir de ahí. Cuando se llena, conviene compactar (menú ⋮).')}</p>
+      <p>${t('<b>La rama</b> es la rama git de la carpeta de la sesión. A su derecha, <b>± N</b> cuenta los ficheros cambiados sin commitear; al pulsarlo ves la lista.')}</p>
+      <h4>${pi('branch')}${t('El grafo')}</h4>
+      <p>${t('Cada flecha va de la sesión que escribe a la que recibe, y su número cuenta los mensajes de hoy, desde las 00:00. Si el último es muy reciente, la flecha brilla. Haz clic en una flecha para leer esos mensajes.')}</p>
+      <p>${t('Puedes arrastrar los nodos a donde quieras. Las <b>pestañas</b> de encima del grafo sirven para agrupar sesiones, por ejemplo por proyecto: crea una con +, y lleva una sesión a ella soltando su nodo sobre el nombre de la pestaña. «Todas» las muestra siempre todas.')}</p>
+      <h4>${pi('terminal')}${t('Escribir a una sesión')}</h4>
+      <p>${t('ClawGraph escribe en las sesiones como si tecleara en su terminal. Para eso, la sesión tiene que correr dentro de <b>tmux</b>, un programa que mantiene la terminal abierta y deja que otros escriban en ella.')}</p>
+      <ul>
+        <li>${t('Las sesiones que arrancas con el botón <b>+</b> ya van dentro de tmux.')}</li>
+        <li>${t('Desde tu terminal, arráncalas con <code>cgclaude</code> en lugar de <code>claude</code>. Se ven y se usan igual que siempre.')}</li>
+        <li>${t('Si una sesión ya está abierta fuera de tmux, sal con <code>/exit</code> y retómala con el comando que muestra su conversación.')}</li>
+      </ul>
+      <h4>${pi('gear')}${t('Más')}</h4>
+      <p>${t('<b>Modo remoto</b>: con <code>clawgraph.sh --remoto</code> abres ClawGraph desde el móvil u otro equipo, con una clave.')}</p>
+      <div class="wlinks"><button class="linkbtn" data-tour>${pi('eye')} ${t('Ver el recorrido otra vez')}</button></div>
+    </div>`;
+  $('modalbg').classList.add('show');
+  $('helpClose').onclick = closeModal;
+}
+
+// ---------- idioma la primera vez ----------
+// El idioma vive en el navegador (localStorage cg.lang), pero «la primera vez» la decide el servidor (primera-vez.json):
+// si este navegador ya tiene uno, se guarda allí sin preguntar; si no lo tiene y el servidor sí (otra ventana ya lo
+// eligió), se adopta; si no hay ninguno, se pregunta. Sin firstRun en /api/state (servidor anterior), nada.
+let FR_DONE = false;
+function firstRunLang() {
+  if (FR_DONE || !S.firstRun) return;
+  FR_DONE = true;
+  let mine = null; try { mine = localStorage.getItem('cg.lang'); } catch {}
+  const srv = S.firstRun.idioma;
+  if (LANGS.some(l => l.id === mine)) { if (srv !== mine) postJSON('/api/firstrun', { lang: mine }).catch(() => {}); return; }
+  if (srv) { try { localStorage.setItem('cg.lang', srv); } catch {} if (srv !== LANG) cgReload(); return; }
+  openLangPick();
+}
+// el del sistema, si es uno de los nuestros
+function langGuess() {
+  const pref = (navigator.languages?.length ? navigator.languages : [navigator.language || '']).map(x => String(x).slice(0, 2).toLowerCase());
+  return pref.find(x => LANGS.some(l => l.id === x)) || 'es';
+}
+function openLangPick() {
+  const g = langGuess();
+  const head = (id) => { const l = LANGS.find(x => x.id === id); return `<h3>${esc(l.ask)}</h3><p class="hint">${esc(l.hint)}</p>`; };
+  $('modal').className = 'modal langm';
+  $('modal').innerHTML = `<div class="lhead">${crabSvg('#d77757', 'idle')}<div class="lt">${head(g)}</div></div>
+    <div class="thopts">${LANGS.map(l => `<button class="thopt${l.id === g ? ' on' : ''}" data-pick-lang="${l.id}" lang="${l.id}">
+      <div class="thn">${esc(l.name)}</div><div class="thd">${esc(l.desc)}</div></button>`).join('')}</div>`;
+  $('modalbg').classList.add('show');
+  const m = $('modal');
+  // el título cambia al idioma de la opción que señalas, para que cada cual lo lea en el suyo
+  m.querySelectorAll('[data-pick-lang]').forEach(b => {
+    const show = () => { m.querySelector('.lt').innerHTML = head(b.dataset.pickLang); m.querySelectorAll('.thopt').forEach(x => x.classList.toggle('on', x === b)); };
+    b.onmouseenter = () => b.focus({ preventScroll: true }); b.onfocus = show;  // ratón y teclado, una sola opción marcada
+    b.onclick = () => langChoose(b.dataset.pickLang);
+  });
+  m.querySelector('.thopt.on')?.focus();
+}
+// elegido (o cerrado el selector: se queda el actual): se guarda aquí y en el servidor; si cambia, se recarga
+function langChoose(id) {
+  $('modal').classList.remove('langm'); closeModal();
+  try { localStorage.setItem('cg.lang', id); } catch {}
+  const p = postJSON('/api/firstrun', { lang: id }).catch(() => {});
+  if (id !== LANG) p.finally(() => cgReload());
+}
+
+// ---------- recorrido guiado ----------
+// Clawd ilumina cada parte con una burbuja. Sale solo la primera vez que hay alguna sesión (el servidor guarda que ya
+// se vio en primera-vez.json: vale para cualquier ventana) y desde Ajustes → Ayuda. La capa #tour está fuera de .app y
+// el estado en TOUR, así que el repintado de cada consulta no la toca: tourPlace solo vuelve a medir el elemento
+// iluminado (que el repintado puede haber sustituido por otro igual) y mueve el hueco si ha cambiado de sitio.
+const TOUR = { on: false, i: 0, hist: [], openedConv: false, rect: '', timer: 0, due: 0 };
+function tourSteps() {
+  return [
+    { sel: ['#newBtn'], crab: 'start', title: t('Arrancar una sesión'), text: t('Con el botón <b>+</b> arrancas una sesión nueva de Claude Code. Va dentro de tmux, así que puedes escribirle desde aquí.') },
+    { sel: ['#launchBtn'], crab: 'search', title: t('Sesiones'), text: t('Aquí están todas tus conversaciones: abre las que siguen en marcha, reabre las cerradas, ponles nombre y guárdalas en favoritas o en carpetas.') },
+    { sel: ['#sessions .card'], crab: 'read', title: t('Las tarjetas'), text: t('Cada sesión tiene su tarjeta: su estado, cuánto contexto lleva usado, su rama git y los ficheros cambiados. Haz clic en una para ver su conversación.') },
+    { sel: ['#graph.show svg'], crab: 'send', title: t('El grafo'), text: t('Cada sesión es un nodo, con Clawd dentro haciendo lo mismo que ella. Cuando las sesiones se escriben, aparece una flecha con el número de mensajes de hoy. Haz clic en una flecha para leer lo que se han dicho.') },
+    { sel: ['#conv.show'], crab: 'write', conv: true, title: t('La conversación'), text: t('Aquí ves todo lo que hace la sesión, como un chat. Abajo puedes escribirle, si corre dentro de tmux, y contestar a sus preguntas con botones.') },
+    { sel: ['#helpBtn', '#settingsBtn'], crab: 'done', title: t('Ayuda y ajustes'), text: t('En <b>?</b> tienes una explicación de cada parte. En Ajustes cambias el tema y el idioma, y puedes volver a ver este recorrido.') },
+  ];
+}
+// el rectángulo que ilumina un paso (la unión de sus elementos visibles), o null si no hay nada que enseñar
+function tourRect(st) {
+  let r = null;
+  for (const q of st.sel) {
+    const el = document.querySelector(q), b = el?.getBoundingClientRect();
+    if (!b || b.width < 2 || b.height < 2) continue;
+    r = r ? { left: Math.min(r.left, b.left), top: Math.min(r.top, b.top), right: Math.max(r.right, b.right), bottom: Math.max(r.bottom, b.bottom) }
+      : { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+  }
+  return r;
+}
+// ¿se puede enseñar? El de la conversación la abre él mismo (la de la primera tarjeta) si no hay ninguna abierta.
+function tourAvail(st) { return st.conv ? convShown() || !!document.querySelector('#sessions .card[data-sid]') : !!tourRect(st); }
+function startTour(auto) {
+  if (TOUR.on) return;
+  if (auto) { S.tourSeen = true; postJSON('/api/firstrun', { tour: true }).catch(() => {}); }
+  closeCardMenu();
+  if (S.view === 'team') setView('graph');
+  const steps = tourSteps(), first = steps.findIndex(tourAvail);
+  if (first < 0) return;
+  Object.assign(TOUR, { on: true, hist: [], openedConv: false, rect: '' });
+  $('tour').classList.add('show');
+  tourShow(first);
+  TOUR.timer = setInterval(tourPlace, 200);
+}
+function endTour() {
+  if (!TOUR.on) return;
+  TOUR.on = false; clearInterval(TOUR.timer);
+  $('tour').classList.remove('show');
+  if (TOUR.openedConv) { TOUR.openedConv = false; closeConv(); }
+}
+function tourShow(i) {
+  const steps = tourSteps(), st = steps[i];
+  // la conversación que abrió el recorrido se cierra al pasar a otro paso
+  if (TOUR.openedConv && !st.conv) { TOUR.openedConv = false; closeConv(); }
+  if (st.conv && !convShown()) { const c = document.querySelector('#sessions .card[data-sid]'); if (c) { openConv(c.dataset.sid); TOUR.openedConv = true; } }
+  TOUR.i = i; TOUR.rect = '';
+  const av = steps.map((x, j) => j).filter(j => j === i || tourAvail(steps[j]));
+  const last = !av.some(j => j > i);
+  $('tourBub').innerHTML = `${crabSvg('#d77757', st.crab)}<div class="tbody"><h4>${st.title}</h4><p>${st.text}</p>
+    <div class="tfoot"><span class="tn">${t('{n} de {m}', { n: av.indexOf(i) + 1, m: av.length })}</span>
+    ${last ? '' : `<button class="tskip" data-tour-act="skip">${t('Saltar')}</button>`}
+    ${TOUR.hist.length ? `<button data-tour-act="back">${t('Atrás')}</button>` : ''}
+    <button class="tnext" data-tour-act="next">${last ? t('Terminar') : t('Siguiente')}</button></div></div>`;
+  tourPlace();
+  $('tourBub').querySelector('.tnext').focus({ preventScroll: true });
+}
+function tourNext() {
+  const steps = tourSteps();
+  for (let j = TOUR.i + 1; j < steps.length; j++) if (tourAvail(steps[j])) { TOUR.hist.push(TOUR.i); return tourShow(j); }
+  endTour();
+}
+function tourBack() {
+  const steps = tourSteps();
+  while (TOUR.hist.length) { const j = TOUR.hist.pop(); if (tourAvail(steps[j])) return tourShow(j); }
+}
+// coloca el hueco sobre el elemento y la burbuja donde quepa (debajo, encima, a la izquierda, a la derecha o abajo
+// en el centro); solo si algo ha cambiado, para que no tiemble con cada repintado
+function tourPlace() {
+  if (!TOUR.on) return;
+  const st = tourSteps()[TOUR.i];
+  let r = tourRect(st);
+  if (!r && st.conv && TOUR.openedConv) return;  // la conversación se está abriendo
+  if (!r) return tourNext();  // lo que enseñaba ha desaparecido (se ha cerrado la sesión…): al siguiente
+  const pad = 6, vw = innerWidth, vh = innerHeight;
+  r = { left: Math.max(4, r.left - pad), top: Math.max(4, r.top - pad), right: Math.min(vw - 4, r.right + pad), bottom: Math.min(vh - 4, r.bottom + pad) };
+  const bub = $('tourBub'), w = bub.offsetWidth, h = bub.offsetHeight, gap = 12;
+  const key = [r.left, r.top, r.right, r.bottom, w, h, vw, vh].map(Math.round).join();
+  if (key === TOUR.rect) return;
+  TOUR.rect = key;
+  Object.assign($('tourHole').style, { left: r.left + 'px', top: r.top + 'px', width: r.right - r.left + 'px', height: r.bottom - r.top + 'px' });
+  const clampX = (x) => Math.max(12, Math.min(vw - w - 12, x)), clampY = (y) => Math.max(12, Math.min(vh - h - 12, y));
+  const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+  let x, y;
+  if (vh - r.bottom >= h + gap + 12) { x = clampX(cx - w / 2); y = r.bottom + gap; }
+  else if (r.top >= h + gap + 12) { x = clampX(cx - w / 2); y = r.top - gap - h; }
+  else if (r.left >= w + gap + 12) { x = r.left - gap - w; y = clampY(cy - h / 2); }
+  else if (vw - r.right >= w + gap + 12) { x = r.right + gap; y = clampY(cy - h / 2); }
+  else { x = clampX(cx - w / 2); y = vh - h - 24; }
+  bub.style.left = x + 'px'; bub.style.top = y + 'px';
+}
+// la primera vez que hay alguna sesión, con unos segundos de margen para que la pantalla se asiente
+function tourAuto() {
+  if (S.tourSeen !== false || TOUR.on) return;  // undefined: un servidor anterior, que no lo guarda
+  const ready = (S.view === 'graph' || S.view === 'prs') && !$('modalbg').classList.contains('show') && !!document.querySelector('#sessions .card[data-sid]');
+  if (!ready) { TOUR.due = 0; return; }
+  if (!TOUR.due) TOUR.due = Date.now() + 2500;
+  else if (Date.now() >= TOUR.due) startTour(true);
+}
+$('tourBub').addEventListener('click', (e) => {
+  const a = e.target.closest('[data-tour-act]')?.dataset.tourAct;
+  if (a === 'next') tourNext(); else if (a === 'back') tourBack(); else if (a === 'skip') endTour();
+});
+// mientras dura, el teclado es suyo: Esc lo cierra (y no cierra nada más), ← y → cambian de paso
+document.addEventListener('keydown', (e) => {
+  if (!TOUR.on) return;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endTour(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); tourNext(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); tourBack(); }
+}, true);
+addEventListener('resize', () => { TOUR.rect = ''; tourPlace(); });
 document.addEventListener('click', (e) => {
   const lb = e.target.closest('[data-launch]');
   if (lb) { if (lb.dataset.launch === 'new') openNewSession(); else openSessions(); }
+  if (e.target.closest('[data-help]')) openHelp();
+  if (e.target.closest('[data-tour]')) { closeModal(); startTour(false); }
   const cb = e.target.closest('[data-compact]');
   if (cb) { e.stopPropagation(); compactSession(cb.dataset.compact); }
   const km = e.target.closest('[data-cmenu]');
@@ -4132,7 +4445,7 @@ async function poll() {
     if (sendLook) S.lookDirty = false;
     const d = await r.json();
     if (!bootDone) bootProgress(0.95, 1.5);  // datos recibidos: pintando
-    S.now = d.now; S.ready = d.ready; S.roots = d.roots; S.launcher = d.launcher; S.terminal = d.terminal || null; S.local = !!d.local; S.team = d.team || {}; S.exitAware = !!d.exitOnClose;
+    S.now = d.now; S.ready = d.ready; S.roots = d.roots; S.launcher = d.launcher; S.terminal = d.terminal || null; S.local = !!d.local; S.team = d.team || {}; S.exitAware = !!d.exitOnClose; S.firstRun = d.firstRun; S.tourSeen = d.firstRun?.recorrido;
     if (!TM.loaded || (S.team.ver && S.team.ver !== TM.ver)) loadTeam();
     if (d.uiVersion) { S.uiVersion ??= d.uiVersion; $("updbar").classList.toggle("show", d.uiVersion !== S.uiVersion); }
     const reposJson = JSON.stringify(d.repos || {});
@@ -4154,6 +4467,8 @@ async function poll() {
     $('liveTxt').textContent = ''; $('live').title = t('En vivo · actualizado a las {hora}', { hora: fmtTime(Date.now()) });
     checkLaunched();
     smLiveRefresh();
+    firstRunLang();
+    tourAuto();  // en cada consulta, no solo al repintar: si nada cambia no se repinta
     // la espera de un mensaje enviado puede acabar sin que llegue nada nuevo (comandos de interfaz, plazo)
     const nPend = Object.keys(S.pendingSent).length;
     if (nPend) settlePending();

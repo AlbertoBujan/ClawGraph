@@ -2573,6 +2573,56 @@ def set_look(raw):
         print(f"[aspecto] no se ha podido guardar: {e}", flush=True)
 
 
+# La primera vez: el idioma elegido en el selector inicial y si ya se ha visto el recorrido guiado. Se guarda en el
+# servidor (primera-vez.json) y no en el navegador para que valga igual en la ventana propia, en Chrome, en el
+# lanzador de Windows y en el móvil: una ventana nueva adopta el idioma de aquí en lugar de volver a preguntar.
+FIRST_LANGS = ("es", "en", "fr", "de")
+FIRST = {"idioma": None, "recorrido": False}
+
+
+def first_file():
+    return os.path.join(config_dir(), "primera-vez.json")
+
+
+def load_first():
+    global FIRST
+    try:
+        with open(first_file(), encoding="utf-8") as f:
+            d = json.load(f)
+        FIRST = {"idioma": d.get("idioma") if d.get("idioma") in FIRST_LANGS else None,
+                 "recorrido": d.get("recorrido") is True}
+    except (OSError, ValueError, AttributeError):
+        FIRST = {"idioma": None, "recorrido": False}
+
+
+def set_first(body):
+    """POST /api/firstrun: {lang: "es"|"en"|"fr"|"de"} y/o {tour: true|false}."""
+    global FIRST
+    new = dict(FIRST)
+    if "lang" in body:
+        if body["lang"] not in FIRST_LANGS:
+            return {"ok": False, "error": "Idioma desconocido."}
+        new["idioma"] = body["lang"]
+    if "tour" in body:
+        if not isinstance(body["tour"], bool):
+            return {"ok": False, "error": "«tour» debe ser true o false."}
+        new["recorrido"] = body["tour"]
+    if new == FIRST and os.path.exists(first_file()):
+        return {"ok": True, **new}
+    path = first_file()
+    try:
+        os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+        tmp = path + ".tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(new, f)
+        os.replace(tmp, path)
+    except OSError as e:
+        return {"ok": False, "error": f"No se ha podido guardar: {e}"}
+    FIRST = new
+    return {"ok": True, **new}
+
+
 def load_gtabs():
     global GTABS
     try:
@@ -3403,7 +3453,7 @@ class Handler(BaseHTTPRequestHandler):
             if q.get("look") and acc == "local":
                 set_look(q["look"][0])
             # exitOnClose: este servidor entiende schedule con «sessions» y se apaga al cerrar la ventana de la app
-            return self.send_json(200, {**STORE.snapshot(since), "remote": bool(REMOTE_KEY), "exitOnClose": True, "uiLook": LOOK,
+            return self.send_json(200, {**STORE.snapshot(since), "remote": bool(REMOTE_KEY), "exitOnClose": True, "uiLook": LOOK, "firstRun": FIRST,
                                           "terminal": terminal_kind()[0] if acc == "local" else None,
                                           "local": acc == "local", "team": TEAM.status()})
         if u.path == "/api/sessions":
@@ -3473,7 +3523,7 @@ class Handler(BaseHTTPRequestHandler):
         if not hmac.compare_digest(self.headers.get("X-CG-Token", ""), TOKEN):
             return self.send_bytes(403, b"bad token", "text/plain")
         u = urlparse(self.path)
-        if u.path not in ("/api/send", "/api/merge", "/api/refresh-prs", "/api/launch", "/api/rename", "/api/upload", "/api/menu", "/api/archive", "/api/library", "/api/gtabs", "/api/dialog", "/api/shutdown", "/api/terminal", "/api/open", "/api/team"):
+        if u.path not in ("/api/send", "/api/merge", "/api/refresh-prs", "/api/launch", "/api/rename", "/api/upload", "/api/menu", "/api/archive", "/api/library", "/api/gtabs", "/api/dialog", "/api/shutdown", "/api/terminal", "/api/open", "/api/team", "/api/firstrun"):
             return self.send_bytes(404, b"not found", "text/plain")
         if u.path == "/api/upload":  # el cuerpo es la imagen tal cual
             try:
@@ -3505,6 +3555,9 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/team":
             res = TEAM.action(body)
             return self.send_json(200 if res.get("ok") else 409, res)
+        if u.path == "/api/firstrun":  # idioma elegido la primera vez y recorrido guiado ya visto
+            res = set_first(body)
+            return self.send_json(200 if res.get("ok") else 400, res)
         if u.path == "/api/archive":
             res = STORE.archive_action(body)
             return self.send_json(200 if res.get("ok") else 409, res)
@@ -3566,6 +3619,7 @@ def main():
     load_library()
     load_gtabs()
     load_look()
+    load_first()
     TEAM = Team()
     STORE = Store(roots)
     print("Leyendo transcripts...", flush=True)

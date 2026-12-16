@@ -18,6 +18,7 @@ python3 -m py_compile server.py          # comprobación de sintaxis
 python3 comprobar_idiomas.py             # textos de la interfaz sin traducir (en, fr, de)
 ./empaquetar.sh <versión>                # paquetes de release en dist/
 ./clawgraph.sh --status | --stop         # instancia en segundo plano (log en /tmp/clawgraph-<puerto>.log)
+python3 docs/capturas/demo.py            # demo con datos inventados para las capturas del README (puerto 8767, aislada)
 ```
 
 - `index.html` se lee del disco en cada petición: basta con recargar el navegador (las pestañas abiertas detectan el cambio por el mtime y ofrecen recargar). Los cambios en `server.py` exigen reiniciar el servidor.
@@ -55,7 +56,7 @@ Dos ficheros hacen casi todo: `server.py` (backend) e `index.html` (frontal, con
 ### Modelo de seguridad (no debilitarlo)
 
 Quien abre la página puede escribir en sesiones de Claude (que ejecutan comandos) y mergear PRs, así que:
-- Solo lectura sobre `~/.claude`. Lo único que se escribe en disco está en `~/.config/clawgraph/` (`aliases.json`: nombres puestos desde el visor; `library.json`: favoritas y carpetas; `archived.json`: sesiones cerradas archivadas; `grafo.json`: pestañas y posiciones del grafo; `equipo.json`: personas y repos de la vista «Equipo»; `alertas-vistas.json`: alertas de esa vista marcadas como vistas; `aspecto.json`: tema e idioma en uso, para la página de carga del lanzador de Windows; `remote-key`), en `~/.cache/clawgraph/imagenes/` (imágenes adjuntas) y en `~/.cache/clawgraph/equipo.json` y `equipo.lock` (datos de la vista «Equipo»).
+- Solo lectura sobre `~/.claude`. Lo único que se escribe en disco está en `~/.config/clawgraph/` (`aliases.json`: nombres puestos desde el visor; `library.json`: favoritas y carpetas; `archived.json`: sesiones cerradas archivadas; `grafo.json`: pestañas y posiciones del grafo; `equipo.json`: personas y repos de la vista «Equipo»; `alertas-vistas.json`: alertas de esa vista marcadas como vistas; `aspecto.json`: tema e idioma en uso, para la página de carga del lanzador de Windows; `primera-vez.json`: idioma elegido la primera vez y si ya se ha visto el recorrido guiado, vía `POST /api/firstrun`; `remote-key`), en `~/.cache/clawgraph/imagenes/` (imágenes adjuntas) y en `~/.cache/clawgraph/equipo.json` y `equipo.lock` (datos de la vista «Equipo»).
 - Imágenes: `POST /api/upload` recibe el binario (máx. 10 MB, antes de leer JSON), decide el tipo por la cabecera del fichero (`image_ext`), nunca por el `Content-Type` ni un nombre del cliente, y crea el fichero con nombre propio `O_EXCL` y modo 0600. `GET /api/image` solo sirve nombres que casan con `IMAGE_NAME_RE` dentro de esa carpeta.
 - `access()`: acceso local solo desde loopback **y** con `Host` localhost (anti DNS rebinding); en modo `--remote`, con la cookie de la clave (comparada con `hmac.compare_digest`).
 - Los POST además validan `Origin` y `X-CG-Token` (aleatorio en cada arranque). Un endpoint POST nuevo hay que añadirlo a la lista blanca de `do_POST`.
