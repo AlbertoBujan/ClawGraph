@@ -1893,6 +1893,7 @@ function skyBuild() {
       put(x0 + x, y0 + y, c);
     }
   }
+  SKY.pathAt = null;
   const pathX = [];
   // sendero de tierra: sale de la puerta y baja en eses por la ladera (se aleja, vuelve un poco y se va hacia el
   // centro), ensanchándose al acercarse, hasta perderse por debajo. Se pinta con una brocha a lo largo de la curva
@@ -1900,6 +1901,7 @@ function skyBuild() {
     const mid = hexRgb('#4d3f66'), edge = hexRgb('#30284c'), stone = hexRgb('#665a8c'), dir = hx < w / 2 ? 1 : -1;
     const sx = x0 + CABIN_DOOR, sy = hb + 1, ey = h + 3, run = Math.min(w * 0.12, 46);
     const at = t => [sx + dir * (run * (t * 0.75 + 0.42 * Math.sin(t * Math.PI * 1.6) * (1 - t * 0.4))), sy + (ey - sy) * t, 0.5 + t * 3.2];
+    SKY.pathAt = at;
     const core = new Map(), rim = new Set();
     for (let i = 0; i <= 600; i++) {
       const [cx, cy, hw] = at(i / 600), vh = Math.max(0.5, hw * 0.45);  // brocha aplastada: el suelo se ve en escorzo
@@ -2062,6 +2064,32 @@ function skyBuild() {
   }
   SKY.flies = Array.from({ length: Math.max(3, Math.round(w / 90)) }, () => ({ x: R() * w, y: h - h * (0.03 + R() * 0.12), ph: R() * 7, sp: 0.0004 + R() * 0.0008 }));
 }
+// Los muñecos, en miniatura, delante de la casita: uno por sesión abierta, con su color. La que trabaja corretea
+// sendero arriba y abajo; la que espera una respuesta salta en el sitio con un aviso encima; la que está libre se
+// queda junto a la casa y da un saltito de vez en cuando
+function skyCritters(c, now) {
+  if (!SKY.cabin || !SKY.pathAt || typeof S === 'undefined') return;
+  const [x0, , x1, y1] = SKY.cabin, hb = y1 - 1, { w, h } = SKY;
+  const list = Object.values(S.sessions || {}).filter(s => s.live && !isHidden(s.id)).sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0)).slice(0, 14);
+  list.forEach((s, i) => {
+    const ph = i * 2.4 + 1, col = colorOf(s.id), busy = isWorking(s), ask = s.status === 'waiting';
+    let x, y, step = 0;
+    if (busy) {
+      const [px, py, hw] = SKY.pathAt(0.1 + 0.5 * (0.5 + 0.5 * Math.sin(now / (2200 + i * 260) + ph)));
+      x = px + ((i % 3) - 1) * hw * 0.5; y = py; step = Math.floor(now / 130 + i) & 1;
+    } else {
+      const span = x1 - x0 + 10, slot = (i * 7 + 3) % span;
+      x = x0 - 5 + slot + (ask ? 0 : Math.sin(now / 5200 + ph) * 2); y = hb + 1 + (i % 2);
+      const t = (now / 1000 + ph) % (ask ? 0.7 : 4.5);
+      if (t < 0.28) y -= t < 0.14 ? 1 : 2;
+    }
+    x = Math.round(x); y = Math.min(h - 1, Math.round(y));
+    if (x < 1 || x > w - 2) return;
+    c.fillStyle = col; c.fillRect(x - 1, y, 3, 1); c.fillRect(x - 1, y - 1, 1, 1); c.fillRect(x + 1, y - 1, 1, 1);  // cuerpo y pinzas: 5 píxeles
+    if (busy && y + 1 < h) { c.globalAlpha = 0.55; c.fillRect(step ? x - 1 : x + 1, y + 1, 1, 1); c.globalAlpha = 1; }   // pata, al correr
+    if (ask && Math.floor(now / 400) & 1) { c.fillStyle = '#ffd27a'; c.fillRect(x, y - 3, 1, 1); }                    // aviso
+  });
+}
 function skyDraw(now) {
   const { cv, w, h, base } = SKY; if (!base) return;
   const c = cv.getContext('2d'), still = SKY.still;
@@ -2077,6 +2105,7 @@ function skyDraw(now) {
     const span = w + cl.cv.width, x = Math.round(((still ? 0 : now * cl.sp) + cl.off) % span) - cl.cv.width;
     c.drawImage(cl.cv, x, cl.y);
   }
+  skyCritters(c, still ? 0 : now);
   if (still) return;
   // lumbre de dentro: las ventanas parpadean un poco, como un fuego
   if (SKY.cabinWins && SKY.cabinWins.length) {
