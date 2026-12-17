@@ -1781,7 +1781,7 @@ function skyFit() {
 }
 // cabaña: sprite de 16×16 generado con SpriteCook; se decodifica una vez y se vuelve a pintar el cielo
 const CABIN_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABRUlEQVR4nJ2RP2vCYBDGfxHnkIBCqRAwEJAM0S4FFwdHBwsObTe/gGO3JJO6dfcrtB2EOjh2LXRp6yCCoFOhg2Cwq2Cn9zV/i/Sm4+6e5557TnE9n1NjuVxiWVakljsZDQkwQP5U8HDQP4jc9XwlkyA8GI/rm1ueHh+yFQhwzakCsAu2qJoOwMfsM5U04UHLMTnnBwBV09kFWwRpfHuEIC5dbAyTmIaBaRiR2VwY3G3YjHpFJuM23YadkK1qOqqmU3OqEqMAB4C7q8vUG++f36g5VelH3BdJ0HLMVAKA6WyV2VNcz2c46B+yFMzXG+xyIVWZ6/lKPjy4CPZyoKIdPzxfbwAY9YqUmnXanYnsyS+ILQJolwuyJvJSs87Xy2tEUURBXHo8D2+WHgDy/vH7NxUtzyLY07k4+9OD+XrDdLY6fuG/8Qu3Z3231/hXygAAAABJRU5ErkJggg==';
-const CABIN_CHIMNEY = [13, 1];  // boca de la chimenea dentro del sprite (de ahí sale el humo)
+const CABIN_CHIMNEY = [13, 1], CABIN_DOOR = 4;  // CABIN_DOOR: columna de la puerta (de ahí sale el sendero)  // boca de la chimenea dentro del sprite (de ahí sale el humo)
 (() => {
   const im = new Image();
   im.onload = () => {
@@ -1803,6 +1803,21 @@ function skyBuild() {
       put(x, y, bands[Math.min(N, f * 16 > BAYER4[(y & 3) * 4 + (x & 3)] ? i + 1 : i)]);
     }
   }
+  // vía láctea: una banda diagonal de polvo tramado, con claros y nudos (ruido), que cruza el cielo por la izquierda
+  const hash = (a, b) => { const t = Math.sin(a * 127.1 + b * 311.7 + 7.3) * 43758.5453; return t - Math.floor(t); };
+  const noise2 = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    return (hash(xi, yi) * (1 - u) + hash(xi + 1, yi) * u) * (1 - v) + (hash(xi, yi + 1) * (1 - u) + hash(xi + 1, yi + 1) * u) * v;
+  };
+  const milky = (x, y) => {
+    const dd = (y - h * (0.06 + 0.42 * x / w)) / (h * 0.085);
+    return Math.exp(-dd * dd) * (0.25 + 0.75 * noise2(x / 14, y / 9)) * (0.5 + 0.5 * noise2(x / 37 + 9, y / 31)) * Math.min(1, (w * 0.72 - x) / (w * 0.2));
+  };
+  const dust = [hexRgb('#2a2466'), hexRgb('#3a3180')];
+  for (let y = 0; y < h * 0.62; y++) for (let x = 0; x < w * 0.72; x++) {
+    const m = milky(x, y), th = (BAYER4[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+    if (m * 1.15 > th) put(x, y, dust[m * 1.15 - 0.7 > th ? 1 : 0]);
+  }
   // luna con halo tramado
   const mx = Math.round(w * 0.82), my = Math.round(h * 0.17), r = Math.max(5, Math.round(Math.min(w, h) * 0.045));
   const halo = hexRgb('#4a4488'), lit = hexRgb('#f4eed2'), shade = hexRgb('#d6cca6'), crater = hexRgb('#cbbf95');
@@ -1820,14 +1835,37 @@ function skyBuild() {
     }
   }
   // montañas lejanas (con el borde iluminado por la luna) y colinas cercanas con pinos
-  const far = hexRgb('#1d1846'), rim = hexRgb('#322a68'), near = hexRgb('#0f0c28'), tree = hexRgb('#0a0820');
-  const ph = R() * 100, farY = [], nearY = [];
+  // Tres planos: una cordillera lejana y brumosa, las montañas (picudas, con las caras que miran a la luna —a la
+  // derecha— iluminadas, las otras en sombra y neblina tramada al pie) y la colina cercana, con la cresta perfilada
+  const far = hexRgb('#1d1846'), rim = hexRgb('#4a4190'), farLit = hexRgb('#2e2768'), farLit2 = hexRgb('#3a327c'), farDark = hexRgb('#16123c');
+  const back = hexRgb('#261f5a'), backRim = hexRgb('#352c70'), mist = hexRgb('#2a2360');
+  const near = hexRgb('#0f0c28'), nearRim = hexRgb('#1e1848'), nearTex = hexRgb('#141033');
+  const ph = R() * 100, farY = [], nearY = [], backY = [], peak = xx => 1 - Math.abs(Math.sin(xx));
+  const farH = x => 0.15 + 0.04 * Math.sin(x * 0.013 + ph) + 0.03 * Math.sin(x * 0.041 + ph * 2) + 0.075 * Math.pow(peak(x * 0.024 + ph * 1.7), 1.6) + 0.03 * peak(x * 0.071 + ph * 0.6) + 0.008 * peak(x * 0.23 + ph);
   for (let x = 0; x < w; x++) {
-    farY[x] = Math.round(h - h * (0.2 + 0.05 * Math.sin(x * 0.013 + ph) + 0.035 * Math.sin(x * 0.041 + ph * 2) + 0.015 * Math.sin(x * 0.11 + ph * 3)));
+    backY[x] = Math.round(h - h * (0.19 + 0.13 * Math.pow(peak(x * 0.019 + ph * 2.3), 1.5) + 0.04 * peak(x * 0.058 + ph * 1.1) + 0.012 * peak(x * 0.19 + ph) + 0.025 * Math.sin(x * 0.009 + ph)));
+    farY[x] = Math.round(h - h * farH(x));
     nearY[x] = Math.round(h - h * (0.09 + 0.025 * Math.sin(x * 0.021 + ph * 4) + 0.015 * Math.sin(x * 0.067 + ph * 5)));
-    for (let y = farY[x]; y < h; y++) put(x, y, y === farY[x] ? rim : far);
-    for (let y = nearY[x]; y < h; y++) put(x, y, near);
   }
+  for (let x = 0; x < w; x++) {
+    for (let y = backY[x]; y < farY[x]; y++) put(x, y, y === backY[x] && backY[Math.min(w - 1, x + 1)] >= y ? backRim : back);
+    for (let y = farY[x]; y < nearY[x] + 2 && y < h; y++) {
+      const dep = y - farY[x], sx = x - dep * 0.55, slope = farH(sx - 1.5) - farH(sx + 1.5), th = (BAYER4[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+      const reach = 5 + 16 * noise2(sx / 9, 3.1), k = 1 - dep / reach;   // la cara baja desde la cresta, en diagonal
+      let c = far;
+      if (dep === 0) c = slope > 0 ? rim : farLit;
+      else if (slope > 0.0015 && k > 0) c = k > 0.55 ? (k * 1.3 > th + 0.55 ? farLit2 : farLit) : (k * 2.2 > th ? farLit : far);
+      else if (slope < -0.0015 && k > 0.2) c = k * 1.6 > th + 0.3 ? farDark : far;
+      const base2 = nearY[x] - y;  // neblina al pie
+      if (base2 < 9 && (1 - base2 / 9) * 0.9 * (0.5 + noise2(x / 11, y / 4)) > th) c = mist;
+      put(x, y, c);
+    }
+    for (let y = nearY[x]; y < h; y++) {
+      const dep = y - nearY[x];
+      put(x, y, dep === 0 ? nearRim : noise2(x / 5, y / 2.5) * (1 - dep / 14) > 0.62 ? nearTex : near);
+    }
+  }
+  for (let x = 0; x < w; x++) farY[x] = Math.min(farY[x], backY[x]);  // horizonte, para las estrellas
   // casita en el bosque de las colinas: sprite de SpriteCook (CABIN_PNG), con la madera oscurecida
   // para que solo brillen las ventanas; el humo sale de la chimenea en skyDraw
   const cp = SKY.cabinPx, cw = cp ? cp.width : 20, ch = cp ? cp.height : 18;
@@ -1839,42 +1877,174 @@ function skyBuild() {
     const e = Math.hypot((x - hx) / gw, (y - hb + ch * 0.25) / gh);
     if (e < 1 && x >= 0 && x < w && y >= 0 && y < h && (1 - e) * 12 > BAYER4[(y & 3) * 4 + (x & 3)]) { const b = get(x, y); put(x, y, b.map((v, j) => Math.round(v + (cabinGlow[j] - v) * 0.12))); }
   }
-  const x0 = hx - (cw >> 1), y0 = hb + 1 - ch;
+  const x0 = hx - (cw >> 1), y0 = hb + 1 - ch, wins = [], solid = new Set();
   if (cp) {
-    const night = hexRgb('#14103a'), d = cp.data;
+    const night = hexRgb('#14103a'), outline = hexRgb('#0a0820'), moonRim = hexRgb('#3a3270'), d = cp.data;
     for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
       const i = (y * cw + x) * 4;
       if (d[i + 3] < 128) continue;
       let c = [d[i], d[i + 1], d[i + 2]];
-      if (!(c[0] > 200 && c[1] > 140)) c = c.map((v, j) => Math.round(v * 0.55 + (night[j] - v * 0.55) * 0.3));
+      const opaque = (xx, yy) => xx >= 0 && yy >= 0 && xx < cw && yy < ch && d[(yy * cw + xx) * 4 + 3] >= 128;
+      if (c[0] > 200 && c[1] > 140) wins.push([x0 + x, y0 + y]);
+      else if (c[0] + c[1] + c[2] < 70) c = outline;  // el contorno negro del sprite, con el azul más oscuro de la escena
+      else c = c.map((v, j) => Math.round(v * 0.55 + (night[j] - v * 0.55) * 0.3));
+      if (y < ch * 0.6 && !opaque(x + 1, y) && !(c[0] > 200 && c[1] > 140)) c = moonRim;  // la luna (a la derecha) perfila el tejado
+      solid.add((y0 + y) * w + x0 + x);
       put(x0 + x, y0 + y, c);
     }
   }
+  const pathX = [];
+  // sendero de tierra: sale de la puerta y baja en eses por la ladera (se aleja, vuelve un poco y se va hacia el
+  // centro), ensanchándose al acercarse, hasta perderse por debajo. Se pinta con una brocha a lo largo de la curva
+  if (cp) {
+    const mid = hexRgb('#4d3f66'), edge = hexRgb('#30284c'), stone = hexRgb('#665a8c'), dir = hx < w / 2 ? 1 : -1;
+    const sx = x0 + CABIN_DOOR, sy = hb + 1, ey = h + 3, run = Math.min(w * 0.12, 46);
+    const at = t => [sx + dir * (run * (t * 0.75 + 0.42 * Math.sin(t * Math.PI * 1.6) * (1 - t * 0.4))), sy + (ey - sy) * t, 0.5 + t * 3.2];
+    const core = new Map(), rim = new Set();
+    for (let i = 0; i <= 600; i++) {
+      const [cx, cy, hw] = at(i / 600), vh = Math.max(0.5, hw * 0.45);  // brocha aplastada: el suelo se ve en escorzo
+      for (let y = Math.floor(cy - vh - 1); y <= Math.ceil(cy + vh + 1); y++) for (let x = Math.floor(cx - hw - 1); x <= Math.ceil(cx + hw + 1); x++) {
+        if (y <= hb || y >= h || x < 0 || x >= w) continue;
+        const e = Math.hypot((x - cx) / (hw + 0.9), (y - cy) / (vh + 0.6)), i2 = y * w + x;
+        if (e > 1) continue;
+        if (Math.hypot((x - cx) / Math.max(0.5, hw), (y - cy) / vh) <= 1) core.set(i2, Math.min(core.get(i2) ?? 1, i / 600)); else rim.add(i2);
+      }
+    }
+    for (const i2 of rim) if (!core.has(i2)) { const x = i2 % w, y = (i2 - x) / w; put(x, y, edge); }
+    for (const [i2, t] of core) {
+      const x = i2 % w, y = (i2 - x) / w;
+      let c = R() < 0.1 ? stone : mid;
+      if (t < 0.4) c = c.map((v, j) => Math.round(v + (cabinGlow[j] - v) * (0.4 - t) * 0.7));  // luz de la puerta
+      put(x, y, c);
+    }
+    for (const i2 of [...core.keys(), ...rim]) {  // tramo que ocupa cada fila, para que los pinos no lo tapen
+      const x = i2 % w, y = (i2 - x) / w, p = pathX[y];
+      pathX[y] = p ? [Math.min(p[0], x), Math.max(p[1], x)] : [x, x];
+    }
+    pathX.forEach((p, y) => { if (p) pathX[y] = [(p[0] + p[1]) / 2, (p[1] - p[0]) / 2]; });
+  }
+  // reflejos de la luz de dentro: halo tramado alrededor de cada ventana (fuera de la casa) y
+  // charcos de luz en el suelo delante de las ventanas bajas, que también tiñen el sendero
+  const warm = hexRgb('#ffc266'), spill = new Map(), onWall = new Map();
+  const glow = (x, y, k) => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    const i = y * w + x, wall = solid.has(i); if (wall && Math.max(Math.abs(x - glow.wx), Math.abs(y - glow.wy)) > 2) return;
+    const m = wall ? onWall : spill; m.set(i, Math.max(m.get(i) || 0, k));
+  };
+  for (const [wx, wy] of wins) {
+    glow.wx = wx; glow.wy = wy;
+    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+      const dd = Math.hypot(dx, dy); if (!dd || dd > 6) continue;
+      glow(wx + dx, wy + dy, dd <= 1.5 ? 0.3 : 0.22 * (1 - dd / 6.5));  // marco y troncos de al lado, y halo fuera
+    }
+    if (wy >= hb - 6) for (let gy = hb + 1; gy <= hb + 5; gy++) {  // charco de luz en el suelo, que se abre y se apaga
+      const f = (gy - hb) / 5, spread = 1 + f * 3;
+      for (let gx = Math.round(wx - spread); gx <= Math.round(wx + 1 + spread); gx++) glow(gx, gy, 0.45 * (1 - f) * (1 - Math.abs(gx - wx - 0.5) / (spread + 1.5)));
+    }
+  }
+  const wset = new Set(wins.map(([x, y]) => y * w + x));
+  for (const [m, damp] of [[spill, 1], [onWall, 0.55]]) for (const [i, k0] of m) {
+    if (wset.has(i)) continue;
+    const x = i % w, y = (i - x) / w, k = k0 * damp;
+    if (k < 0.12 && k * 100 < BAYER4[(y & 3) * 4 + (x & 3)] * 0.8) continue;  // solo el borde va tramado
+    const b = get(x, y); put(x, y, b.map((v, j) => Math.round(v + (warm[j] - v) * k)));
+  }
+  SKY.cabinWins = wins;
   SKY.smoke = cp ? [x0 + CABIN_CHIMNEY[0], y0 + CABIN_CHIMNEY[1]] : null; SKY.cabin = cp ? [x0, y0, x0 + cw, y0 + ch] : null;  // recuadro de clic (huevo de pascua)
-  for (let x = 2 + Math.floor(R() * 8); x < w; x += 4 + Math.floor(R() * 14)) {
-    if (Math.abs(x - hx) < (cw >> 1) + 3) continue;
-    const th = 5 + Math.floor(R() * 8), by = nearY[x] + 1;
-    for (let k = 0; k < th; k++) { const hw = Math.floor((th - k) * 0.45 * (k % 3 === 0 ? 0.8 : 1)); for (let dx = -hw; dx <= hw; dx++) put(x + dx, by - k, tree); }
-    put(x, by - th, tree);
+  // bosque frondoso en la colina: tres hileras de pinos (las de atrás más pequeñas y algo más claras, las de
+  // delante más grandes y oscuras), con el borde derecho de las copas tocado por la luna. La hilera de atrás pasa
+  // también por detrás de la casita (sin pisarla) y la luz de las ventanas tiñe lo que tiene cerca; unos matorrales
+  // tapan sus esquinas de abajo para asentarla en el suelo. Ni el sendero ni el charco de luz quedan tapados
+  const treeCols = ['#120f30', '#0d0b27', '#09081d'].map(hexRgb), treeLit = ['#1e1949', '#17133b', '#100e2c'].map(hexRgb), rimC = hexRgb('#2e2762');
+  const plant = (x, y, col) => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    const i = y * w + x; if (solid.has(i)) return;
+    const k = spill.get(i); put(x, y, k ? col.map((v, j) => Math.round(v + (warm[j] - v) * k * 0.8)) : col);
+  };
+  // pino: pisos de ramas que se abren hacia abajo (dientes de sierra), con el lado de la luna más claro y el
+  // filo de cada piso perfilado, y un tronquito
+  const pine = (x, by, th, col, L) => {
+    const tier = th > 11 ? 4 : 3;
+    for (let k = 0; k < th; k++) {
+      const up = th - 1 - k, hw = Math.max(0, Math.floor((up % tier) * 0.55 + up * 0.26 + 0.3)), last = up % tier === tier - 1;
+      for (let dx = -hw; dx <= hw; dx++)
+        plant(x + dx, by - k, dx === hw && hw > 0 && last ? rimC : dx > 0 && dx >= hw - 1 - (L ? 0 : 1) ? treeLit[L] : col);
+    }
+    plant(x, by - th, treeLit[L]); plant(x, by + 1, treeCols[2]);
+  };
+  const LAYERS = [[0, 5, 7, 2, 4], [0.35, 7, 8, 3, 5], [0.72, 9, 9, 4, 6]];  // [fondo en la colina, alto mín., +alto, paso mín., +paso]
+  LAYERS.forEach(([depth, th0, thR, st0, stR], L) => {
+    for (let x = Math.floor(R() * st0); x < w; x += st0 + Math.floor(R() * stR)) {
+      const by = nearY[x] + 1 + Math.round((h - nearY[x]) * depth), th = th0 + Math.floor(R() * thR), half = Math.ceil(th * 0.42);
+      if (cp && L && Math.abs(x - hx) < (cw >> 1) + 2 + half + 3) continue;   // delante de la casita y su luz, no
+      if (pathX.some((p, yy) => p && yy >= by - th && yy <= by && Math.abs(x - p[0]) < p[1] + half + 1)) continue;  // sendero
+      pine(x + Math.floor(R() * 2), by, th, treeCols[L], L);
+    }
+  });
+  if (cp) for (const [bx, bw] of [[x0 - 2, 4], [x0 + cw - 2, 4]]) {  // matorrales en las esquinas
+    for (let yy = hb - 2; yy <= hb + 1; yy++) for (let xx = bx; xx < bx + bw; xx++) {
+      const e = Math.hypot((xx - bx - bw / 2 + 0.5) / (bw / 2), (yy - hb) / 2);
+      if (e <= 1.05) { const i = yy * w + xx; if (xx >= 0 && yy >= 0 && xx < w && yy < h) { solid.delete(i); plant(xx, yy, yy === hb - 2 ? rimC : treeCols[2]); } }
+    }
   }
   const base = document.createElement('canvas'); base.width = w; base.height = h;
   base.getContext('2d').putImageData(img, 0, 0); SKY.base = base;
-  // nubes: unos cuantos montones de píxeles, con el borde de arriba iluminado por la luna, que cruzan de lado a lado
-  SKY.clouds = Array.from({ length: Math.max(2, Math.round(w / 220)) }, (_, i) => {
-    const cw = 36 + Math.floor(R() * 30), ch = 18 + Math.floor(R() * 6), cv2 = document.createElement('canvas');
-    cv2.width = cw; cv2.height = ch;
-    const im = new ImageData(cw, ch), d = im.data, puffs = [];
-    // bocanadas que se solapan sobre una base plana: la del medio, la más alta
-    const n = 3 + Math.floor(R() * 3), base = ch - 2, x0 = ch * 0.35, x1 = cw - ch * 0.35;
-    for (let k = 0; k < n; k++) { const f = k / (n - 1), r = ch * (0.2 + 0.22 * Math.sin(Math.PI * f) + R() * 0.05); puffs.push([x0 + (x1 - x0) * f, base - r * 0.9, r]); }
-    const inC = (x, y) => y <= base && y >= 0 && ((y >= base - ch * 0.2 && x + 0.5 >= x0 && x + 0.5 <= x1) || puffs.some(([px2, py2, r]) => Math.hypot((x + 0.5 - px2) * 0.85, y + 0.5 - py2) <= r));
+  // nubes: cúmulos grandes pintados como una coliflor. Dentro de un perfil irregular (torre, banco alargado o
+  // nubecilla) van lomas grandes y, sobre su lado de la luz, lomas hijas y nietas cada vez más pequeñas. Cada loma
+  // lleva su luz hacia la luna (arriba a la derecha), y la nube entera se parte en un lado claro y otro en sombra,
+  // donde las lomas solo se adivinan por su filo. Por debajo, panza oscura y festoneada, sin base recta
+  const CLOUD = ['#bdb8ea', '#948ed2', '#6f69b2', '#514b93', '#3a3472', '#292456'].map(hexRgb);  // de brillo a fondo
+  const LX = 0.6, LY = -0.8, TOP = CLOUD.length - 1;
+  const KINDS = ['torre', 'banco', 'nubecilla', 'banco', 'torre'], k0 = Math.floor(R() * KINDS.length);
+  SKY.clouds = Array.from({ length: Math.max(3, Math.round(w / 190)) }, (_, ci) => {
+    const kind = KINDS[(k0 + ci) % KINDS.length];
+    const cw = kind === 'torre' ? 62 + Math.floor(R() * 30) : kind === 'banco' ? 110 + Math.floor(R() * 60) : 38 + Math.floor(R() * 20);
+    const ch = kind === 'torre' ? 42 + Math.floor(R() * 18) : kind === 'banco' ? 26 + Math.floor(R() * 12) : 18 + Math.floor(R() * 8);
+    const cv2 = document.createElement('canvas'); cv2.width = cw; cv2.height = ch;
+    const im = new ImageData(cw, ch), d = im.data, base = ch - 2, pad = 5, ph = R() * 9;
+    const bumps = Array.from({ length: kind === 'nubecilla' ? 2 : 3 + Math.floor(R() * 2) }, (_, i) =>
+      [i ? 0.12 + R() * 0.76 : 0.3 + R() * 0.4, (i ? 0.35 + R() * 0.4 : 1.15), kind === 'torre' ? (i ? 0.16 + R() * 0.14 : 0.24) : 0.16 + R() * 0.2]);
+    const env = xf => Math.pow(Math.sin(Math.PI * xf), 0.45) * Math.min(1, bumps.reduce((m, [c, hg, wd]) => Math.max(m, hg * Math.exp(-(((xf - c) / wd) ** 2))), 0.16));
+    const puffs = [], N = Math.round(cw * ch / 55), big = Math.min(9, ch * 0.2);
+    const add = (x, y, r, key, gen) => {
+      puffs.push([x, y, r, key]);
+      if (gen >= 2 || r < 2.6) return;
+      for (let i = 0, n = 2 + Math.floor(R() * 3); i < n; i++) {  // hijas en el lado de la luz, asomando por el borde
+        const a = -0.95 + (R() - 0.5) * 2.6, cr = r * (0.38 + R() * 0.25), dd = r * (0.7 + R() * 0.3);
+        add(x + Math.cos(a) * dd, y + Math.sin(a) * dd, cr, key + r * 0.9, gen + 1);
+      }
+    };
+    for (let i = 0; i < N; i++) {
+      const xf = 0.04 + R() * 0.92, e = env(xf); if (e < 0.08) continue;
+      const yf = e * (i % 2 ? 0.7 + R() * 0.25 : R() * 0.75), r = Math.max(3, big * (0.55 + R() * 0.45) * (0.6 + e * 0.5));
+      const y = base - r * 0.5 - yf * (base - pad - r);
+      add(pad + xf * (cw - pad * 2), y, r, y, 0);
+    }
+    puffs.sort((p, q) => p[3] - q[3]);  // las de abajo, delante; las hijas, delante de su madre
+    const own = new Int16Array(cw * ch).fill(-1);
+    for (let x = 0; x < cw; x++) {
+      const by = base - Math.round(Math.abs(Math.sin(x * 0.33 + ph)) * 1.6 + Math.sin(x * 0.11 + ph * 2) * 1.2 + 1);
+      for (let y = 0; y <= Math.min(ch - 1, by); y++)
+        for (let k = puffs.length - 1; k >= 0; k--) { const p = puffs[k]; if (Math.hypot(x + 0.5 - p[0], y + 0.5 - p[1]) <= p[2]) { own[y * cw + x] = k; break; } }
+    }
+    const at = (x, y) => x < 0 || y < 0 || x >= cw || y >= ch ? -1 : own[y * cw + x];
     for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
-      if (!inC(x, y)) continue;
-      const c = hexRgb(!inC(x, y - 1) ? '#5a5498' : !inC(x, y - 2) ? '#3c3676' : !inC(x, y + 2) ? '#1c1840' : '#2a2556'), j = (y * cw + x) * 4;
-      d[j] = c[0]; d[j + 1] = c[1]; d[j + 2] = c[2]; d[j + 3] = 230;
+      const k = own[y * cw + x]; if (k < 0) continue;
+      const [px, py, pr] = puffs[k], lum = ((x + 0.5 - px) * LX + (y + 0.5 - py) * LY) / pr;
+      const top = base - env(x / cw) * (base - pad), hy = Math.max(0, Math.min(1, (base - y) / Math.max(5, base - top)));
+      const side = (x / cw - 0.5) * 1.1 + (hy - 0.55) * 0.9;   // lado claro (arriba a la derecha) frente a lado en sombra
+      const v = lum * 0.55 + side;
+      let c = v > 0.62 ? 0 : v > 0.3 ? 1 : v > 0 ? 2 : v > -0.3 ? 3 : v > -0.6 ? 4 : 5;
+      const lit = at(x + 1, y - 1), lit2 = at(x, y - 1), dark = at(x - 1, y + 1);
+      if (lum > 0.25 && ((lit !== k && lit >= 0) || (lit2 !== k && lit2 >= 0))) c = Math.max(0, c - (side < -0.1 ? 2 : 1));  // filo de luz
+      else if (lum < -0.2 && dark !== k && dark >= 0) c = Math.min(TOP, c + 1);  // pliegue de sombra
+      if (at(x, y + 1) < 0) c = Math.max(c, TOP - 1);
+      if (at(x, y + 2) < 0) c = Math.max(c, TOP - 2);
+      const j = (y * cw + x) * 4, col = CLOUD[c];
+      d[j] = col[0]; d[j + 1] = col[1]; d[j + 2] = col[2]; d[j + 3] = 240;
     }
     cv2.getContext('2d').putImageData(im, 0, 0);
-    return { cv: cv2, y: Math.round(h * (0.06 + R() * 0.38)), sp: 0.0006 + R() * 0.0008, off: R() * (w + cw) };
+    return { cv: cv2, y: Math.round(h * (0.03 + R() * 0.32)), sp: 0.0005 + R() * 0.0007, off: R() * (w + cw) };
   });
   // estrellas: solo en el cielo, fuera del halo de la luna
   const n = Math.round(w * h / 160), cols = ['#ffffff', '#cfe0ff', '#fff1c4', '#e6d9ff'];
@@ -1884,6 +2054,11 @@ function skyBuild() {
     if (y >= farY[x] - 3 || Math.hypot(x - mx, y - my) < r * 3) continue;
     const big = R() < 0.06;
     SKY.stars.push({ x, y, b: 0.25 + R() * 0.75, sp: 0.0006 + R() * 0.0025, ph: R() * 7, tw: R() < 0.6, big, c: cols[Math.floor(R() * cols.length)] });
+  }
+  for (let i = 0; i < n * 1.2; i++) {
+    const x = Math.floor(R() * w * 0.72), y = Math.floor(R() * h * 0.62);
+    if (y >= farY[x] - 3 || milky(x, y) < 0.22 + R() * 0.3) continue;
+    SKY.stars.push({ x, y, b: 0.2 + R() * 0.45, sp: 0.0006 + R() * 0.002, ph: R() * 7, tw: R() < 0.3, big: false, c: cols[Math.floor(R() * cols.length)] });
   }
   SKY.flies = Array.from({ length: Math.max(3, Math.round(w / 90)) }, () => ({ x: R() * w, y: h - h * (0.03 + R() * 0.12), ph: R() * 7, sp: 0.0004 + R() * 0.0008 }));
 }
@@ -1903,6 +2078,12 @@ function skyDraw(now) {
     c.drawImage(cl.cv, x, cl.y);
   }
   if (still) return;
+  // lumbre de dentro: las ventanas parpadean un poco, como un fuego
+  if (SKY.cabinWins && SKY.cabinWins.length) {
+    const f = Math.sin(now / 170) * 0.5 + Math.sin(now / 67 + 1.3) * 0.3 + Math.sin(now / 410 + 2.1) * 0.2;
+    c.fillStyle = f > 0.35 ? '#fff0b0' : f < -0.45 ? '#f0a040' : '#ffd27a';
+    for (const [x, y] of SKY.cabinWins) c.fillRect(x, y, 1, 1);
+  }
   // humo de la chimenea de la casita: bocanadas que suben, se ensanchan y se apagan
   if (SKY.smoke) for (let i = 0; i < 5; i++) {
     const t = (now / 2600 + i / 5) % 1, r = 1 + Math.round(t * 2);
