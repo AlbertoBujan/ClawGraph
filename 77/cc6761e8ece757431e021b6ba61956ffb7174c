@@ -1,0 +1,21 @@
+docs/frontend.md
+  s_dd7538e0730ed3::t_13b04142b494c0 45
+index.html
+  s_dd7538e0730ed3::t_d30bdecf2b9632 1782-1793,1831-1851,1853,1855
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "77cc6761e8ece757431e021b6ba61956ffb7174c",
+  "prompts": {},
+  "sessions": {
+    "s_dd7538e0730ed3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6970c6dd-8a22-479d-bef4-599bd4e923c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Alberto Buján <71450050+AlbertoBujan@users.noreply.github.com>"
+    }
+  }
+}
