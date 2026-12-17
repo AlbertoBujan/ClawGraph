@@ -1,0 +1,21 @@
+docs/frontend.md
+  s_dd7538e0730ed3::t_dc5df853fe63fc 45
+index.html
+  s_dd7538e0730ed3::t_adeddcd71c81d0 1784,1806-1820,1838-1844,1846-1847,1850-1868,1880,1882,1887-1892,1896-1952,1954-1988,1992-2030,2032-2044,2047,2058-2062,2081-2086
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fda3efbbf31d8a01dc56a103615e87c19778e988",
+  "prompts": {},
+  "sessions": {
+    "s_dd7538e0730ed3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6970c6dd-8a22-479d-bef4-599bd4e923c1",
+        "model": "unknown"
+      },
+      "human_author": "Alberto Buján <71450050+AlbertoBujan@users.noreply.github.com>"
+    }
+  }
+}
