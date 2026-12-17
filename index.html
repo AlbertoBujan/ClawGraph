@@ -1779,6 +1779,18 @@ function skyFit() {
   SKY.w = cv.width = w; SKY.h = cv.height = h;
   skyBuild(); skyDraw(Date.now());
 }
+// cabaña: sprite de 16×16 generado con SpriteCook; se decodifica una vez y se vuelve a pintar el cielo
+const CABIN_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABRUlEQVR4nJ2RP2vCYBDGfxHnkIBCqRAwEJAM0S4FFwdHBwsObTe/gGO3JJO6dfcrtB2EOjh2LXRp6yCCoFOhg2Cwq2Cn9zV/i/Sm4+6e5557TnE9n1NjuVxiWVakljsZDQkwQP5U8HDQP4jc9XwlkyA8GI/rm1ueHh+yFQhwzakCsAu2qJoOwMfsM5U04UHLMTnnBwBV09kFWwRpfHuEIC5dbAyTmIaBaRiR2VwY3G3YjHpFJuM23YadkK1qOqqmU3OqEqMAB4C7q8vUG++f36g5VelH3BdJ0HLMVAKA6WyV2VNcz2c46B+yFMzXG+xyIVWZ6/lKPjy4CPZyoKIdPzxfbwAY9YqUmnXanYnsyS+ILQJolwuyJvJSs87Xy2tEUURBXHo8D2+WHgDy/vH7NxUtzyLY07k4+9OD+XrDdLY6fuG/8Qu3Z3231/hXygAAAABJRU5ErkJggg==';
+const CABIN_CHIMNEY = [13, 1];  // boca de la chimenea dentro del sprite (de ahí sale el humo)
+(() => {
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    SKY.cabinPx = g.getImageData(0, 0, im.width, im.height); SKY.w = 0; skyFit();
+  };
+  im.src = CABIN_PNG;
+})();
 function skyBuild() {
   const { w, h } = SKY, R = seededRng('clawgraph-noche'), img = new ImageData(w, h), px = img.data;
   const bands = SKY_BANDS.map(hexRgb), N = bands.length - 1;
@@ -1816,24 +1828,31 @@ function skyBuild() {
     for (let y = farY[x]; y < h; y++) put(x, y, y === farY[x] ? rim : far);
     for (let y = nearY[x]; y < h; y++) put(x, y, near);
   }
-  // casita en el bosque de las colinas: ventanas encendidas y chimenea (el humo sale en skyDraw)
-  const hx = Math.round(w * (R() < 0.5 ? 0.03 + R() * 0.05 : 0.92 + R() * 0.05)), hb = Math.max(...nearY.slice(Math.max(0, hx - 8), hx + 9)) + 2;
-  const cabinGlow = hexRgb('#ffcf7a');
-  for (let y = hb - 14; y <= hb + 4; y++) for (let x = hx - 16; x <= hx + 16; x++) {
-    const e = Math.hypot((x - hx) / 16, (y - hb + 4) / 9);
-    if (e < 1 && x >= 0 && x < w && y < h && (1 - e) * 12 > BAYER4[(y & 3) * 4 + (x & 3)]) { const b = get(x, y); put(x, y, b.map((v, j) => Math.round(v + (cabinGlow[j] - v) * 0.12))); }
+  // casita en el bosque de las colinas: sprite de SpriteCook (CABIN_PNG), con la madera oscurecida
+  // para que solo brillen las ventanas; el humo sale de la chimenea en skyDraw
+  const cp = SKY.cabinPx, cw = cp ? cp.width : 20, ch = cp ? cp.height : 18;
+  let hx = Math.round(w * (R() < 0.5 ? 0.03 + R() * 0.05 : 0.92 + R() * 0.05));
+  hx = Math.max((cw >> 1) + 2, Math.min(w - (cw >> 1) - 2, hx));
+  const hb = Math.max(...nearY.slice(Math.max(0, hx - (cw >> 1)), hx + (cw >> 1) + 1)) + 2;
+  const cabinGlow = hexRgb('#ffcf7a'), gw = cw * 0.7, gh = ch * 0.45;
+  for (let y = Math.round(hb - ch * 0.8); y <= hb + 4; y++) for (let x = Math.round(hx - gw); x <= hx + gw; x++) {
+    const e = Math.hypot((x - hx) / gw, (y - hb + ch * 0.25) / gh);
+    if (e < 1 && x >= 0 && x < w && y >= 0 && y < h && (1 - e) * 12 > BAYER4[(y & 3) * 4 + (x & 3)]) { const b = get(x, y); put(x, y, b.map((v, j) => Math.round(v + (cabinGlow[j] - v) * 0.12))); }
   }
-  for (let y = hb - 8; y <= hb; y++) for (let x = hx - 7; x <= hx + 7; x++) put(x, y, y === hb - 8 ? hexRgb('#0c0920') : hexRgb(x < hx - 5 ? '#241d44' : '#1a1434'));
-  for (let k = 0; k <= 7; k++) for (let x = hx - 9 + k; x <= hx + 9 - k; x++) put(x, hb - 9 - k, hexRgb(x <= hx - 8 + k ? '#3a3270' : '#120e26'));
-  for (let y = hb - 17; y <= hb - 12; y++) { put(hx + 4, y, hexRgb('#1a1434')); put(hx + 5, y, hexRgb('#120e26')); }
-  put(hx + 3, hb - 17, hexRgb('#0c0920')); put(hx + 6, hb - 17, hexRgb('#0c0920'));
-  const winLit = hexRgb('#ffd27a'), winFrame = hexRgb('#6a4a28');
-  for (const wx of [hx - 5, hx + 3]) for (let y = hb - 6; y <= hb - 4; y++) for (let x = wx; x <= wx + 2; x++) put(x, y, x === wx + 1 || y === hb - 5 ? winFrame : winLit);
-  for (let y = hb - 4; y <= hb; y++) { put(hx - 1, y, hexRgb('#3a2814')); put(hx, y, hexRgb('#4a3418')); }
-  put(hx, hb - 2, winLit);
-  SKY.smoke = [hx + 4.5, hb - 18]; SKY.cabin = [hx - 10, hb - 18, hx + 10, hb + 1];  // recuadro de clic (huevo de pascua)
+  const x0 = hx - (cw >> 1), y0 = hb + 1 - ch;
+  if (cp) {
+    const night = hexRgb('#14103a'), d = cp.data;
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      const i = (y * cw + x) * 4;
+      if (d[i + 3] < 128) continue;
+      let c = [d[i], d[i + 1], d[i + 2]];
+      if (!(c[0] > 200 && c[1] > 140)) c = c.map((v, j) => Math.round(v * 0.55 + (night[j] - v * 0.55) * 0.3));
+      put(x0 + x, y0 + y, c);
+    }
+  }
+  SKY.smoke = cp ? [x0 + CABIN_CHIMNEY[0], y0 + CABIN_CHIMNEY[1]] : null; SKY.cabin = cp ? [x0, y0, x0 + cw, y0 + ch] : null;  // recuadro de clic (huevo de pascua)
   for (let x = 2 + Math.floor(R() * 8); x < w; x += 4 + Math.floor(R() * 14)) {
-    if (Math.abs(x - hx) < 11) continue;
+    if (Math.abs(x - hx) < (cw >> 1) + 3) continue;
     const th = 5 + Math.floor(R() * 8), by = nearY[x] + 1;
     for (let k = 0; k < th; k++) { const hw = Math.floor((th - k) * 0.45 * (k % 3 === 0 ? 0.8 : 1)); for (let dx = -hw; dx <= hw; dx++) put(x + dx, by - k, tree); }
     put(x, by - th, tree);
