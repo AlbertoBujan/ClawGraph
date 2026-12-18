@@ -1,0 +1,23 @@
+clawgraph.sh
+  s_dd7538e0730ed3::t_0269ad05f8a400 79-81,95-105
+docs/lanzadores.md
+  s_dd7538e0730ed3::t_3b3a1d2af7349f 43-47
+ventana.py
+  s_dd7538e0730ed3::t_e2db8d24a839db 50-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0923705ea0629a573d4fcd5d48b2ac43c0dd3923",
+  "prompts": {},
+  "sessions": {
+    "s_dd7538e0730ed3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6970c6dd-8a22-479d-bef4-599bd4e923c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Alberto Buján <71450050+AlbertoBujan@users.noreply.github.com>"
+    }
+  }
+}
