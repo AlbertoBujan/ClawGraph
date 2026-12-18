@@ -17,8 +17,8 @@ A local, live dashboard for all the **Claude Code** sessions running on your mac
 | **Conversation panel:** the whole transcript, and a box to write to the session. | **Answer from here:** questions, permissions and menus become buttons. |
 | ![The open PRs of a session's repo, with checks, reviews and a merge button](docs/capturas/prs.png) | ![The Team view: alerts and one card per teammate with their GitHub activity](docs/capturas/team.png) |
 | **PRs:** checks, reviews and a safe merge button. | **Team:** what each teammate is working on, from GitHub. |
-| ![Settings, with the Modern and Retro themes, the Retro variants and the Pixel art setting](docs/capturas/themes.png) | ![The same graph and chat in the Modern theme, with pixel art](docs/capturas/modern-theme.png) |
-| **Themes:** Retro and Modern, each with its colour variants, and the **Pixel art** setting. | **The same view in Modern.** |
+| ![Settings, with the Modern and Retro themes, the Retro variants and the Pixel art setting](docs/capturas/themes.png) | ![The same graph and chat in the Modern theme, with circles](docs/capturas/modern-theme.png) |
+| **Themes:** Retro and Modern, each with its colour variants, and the **Pixel art** setting. | **The same view in Modern** (pixel art is Retro-only). |
 
 All screenshots come from a demo with made-up sessions and data: `python3 docs/capturas/demo.py`.
 
@@ -34,7 +34,7 @@ All screenshots come from a demo with made-up sessions and data: `python3 docs/c
 - **Team:** optional view of your teammates' GitHub activity (commits on any branch, PRs, reviews and alerts). It starts empty: you add the GitHub logins you want to follow.
 - **First run:** a language picker on the very first start; with no sessions open, a welcome screen explains how to start; the first time there is one, Clawd gives a short guided tour (it can be replayed from Settings), and the **?** button opens a short "How it works" page.
 - **Remote mode:** open it from your phone on the same network, protected by a key.
-- Interface in English, Spanish, French and German. Two themes, Modern and Retro, and a pixel-art graph (sessions floating in a night sky, with a health bar for their context) that you can turn off to get the classic circles.
+- Interface in English, Spanish, French and German. Two themes, Modern and Retro, and, with Retro, a pixel-art graph (sessions floating in a night sky, with a health bar for their context) that you can turn off to get the classic circles; Modern always uses the circles.
 
 ## Requirements
 

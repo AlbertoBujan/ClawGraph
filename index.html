@@ -44,6 +44,7 @@
   input[type=search] { width: 190px; }
   label.chk { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); cursor: pointer; user-select: none; }
   label.chk input { accent-color: var(--accent); }
+  label.chk.off { opacity: .5; cursor: not-allowed; }
   .filterchip { display: none; align-items: center; gap: 6px; background: var(--panel2); border: 1px solid var(--border2); border-radius: 999px; padding: 3px 6px 3px 10px; font-size: 12px; }
   .filterchip.show { display: inline-flex; }
   .filterchip button { background: none; border: 0; cursor: pointer; color: var(--muted); padding: 0 4px; }
@@ -99,9 +100,9 @@
   .graph .node.dragging { filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); }
   /* mundo nocturno: el cielo es un canvas de baja resolución detrás del grafo (skyFit lo cuadra con #graph) */
   .gsky { position: absolute; display: none; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; z-index: 0; }
-  :root:not(.nopixel) .main:has(> .graph.show) > .gsky { display: block; }
+  :root[data-theme]:not(.nopixel) .main:has(> .graph.show) > .gsky { display: block; }
   .graph.show { position: relative; z-index: 1; }
-  :root:not(.nopixel) .graph :is(.node, .agent) text { paint-order: stroke; stroke: #07061a; stroke-width: 3px; stroke-linejoin: round; }
+  :root[data-theme]:not(.nopixel) .graph :is(.node, .agent) text { paint-order: stroke; stroke: #07061a; stroke-width: 3px; stroke-linejoin: round; }
   /* pestañas del grafo */
   .gtabs { display: none; flex: none; align-items: flex-end; gap: 2px; padding: 6px 12px 0; border-bottom: 1px solid var(--border); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
   .gtabs.show { display: flex; }
@@ -146,6 +147,27 @@
   .card .br .chg.conf { background: var(--err); }
   .card .br .chg svg { width: 10px; height: 10px; }
   .card .br .chg { cursor: pointer; } .card .br .chg:hover { filter: brightness(1.15); }
+  /* histórico de una sesión (clic en su palabra amarilla del grafo) */
+  .graph .doing { cursor: pointer; } .graph .doing:hover { text-decoration: underline; }
+  .hchips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .hchip { border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 10%, transparent); color: var(--c);
+    border-radius: 999px; padding: 2px 10px; font-size: 12px; cursor: pointer; }
+  .hchip b { color: var(--text); margin-left: 3px; } .hchip.on { background: color-mix(in srgb, var(--c) 28%, transparent); border-color: var(--c); }
+  .convbody.hist { padding: 12px 16px 18px; }
+  .hsum { color: var(--muted); font-size: 12.5px; margin-bottom: 8px; } .hsum b { color: var(--warn); }
+  .hlist { border: 1px solid var(--border); border-radius: 8px; }
+  .hgrp + .hgrp { border-top: 1px solid var(--border2); }
+  .hprompt { position: sticky; top: 0; display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--panel2); color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--border); }
+  .hprompt span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .hprompt i { font-style: normal; color: var(--faint); font-family: var(--mono); font-size: 11.5px; }
+  .hrow { display: grid; grid-template-columns: 62px 92px 84px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 4px 10px; font-size: 12.5px; border-bottom: 1px solid var(--border); }
+  .hrow:last-child { border-bottom: 0; }
+  .hrow .ht, .hrow .hd { font-family: var(--mono); font-size: 11.5px; color: var(--faint); } .hrow .hd { text-align: right; white-space: nowrap; }
+  .hrow .hv { color: var(--c); font-weight: 600; }
+  .hrow .hn { font-family: var(--mono); font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hrow .hx { font-family: var(--mono); font-size: 12px; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .hrow.hcomp .hx { color: var(--muted); font-family: inherit; }
+  .hempty { padding: 16px; color: var(--muted); text-align: center; }
   /* modal de cambios sin commitear (clic en el contador de la tarjeta) */
   .modal.chgm { width: min(760px, 94vw); }
   .chgsum { display: flex; gap: 12px; align-items: baseline; font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
@@ -856,7 +878,7 @@
   [data-theme=retro] .pill { padding: 0 6px; }
   [data-theme=retro] .pill.busy::before { content: "▶ "; }
   /* botones con relieve de 8 bits: luz arriba a la izquierda, sombra abajo a la derecha; al pulsar se hunden */
-  [data-theme=retro] :is(.seg, .launchbtn, .setbtn, .tbtn, .cmpbtn, .more, .greset, .btnmerge, .modal .btns button, .composer .send, .composer .stop,
+  [data-theme=retro] :is(.hchip, .seg, .launchbtn, .setbtn, .tbtn, .cmpbtn, .more, .greset, .btnmerge, .modal .btns button, .composer .send, .composer .stop,
     .composer .keys button, .menucard .mopt, .menucard .dmod, .menucard .dkeys button, .menucard .mfoot button, .menucard .mfree .send, .menucard .dseg,
     .updbar button, .convhead .x, .agdrawer .agt1 .x, .repohead button, .smnav .smnew, .smrow .sa button, .tasee, .smnav .h button, .gtabs .gadd, .thopt, .linkbtn, .tour .tfoot button) {
     border: 2px solid #000 !important; box-shadow: inset -2px -2px 0 rgba(0,0,0,.45), inset 2px 2px 0 rgba(255,255,255,.18); }
@@ -1647,7 +1669,8 @@ function renderGraph(items) {
     const run = s?.running || [], cur = run[run.length - 1];
     const actG = activityOf(s);
     const wiG = waitingInfo(s);
-    const runLine = wiG ? `<g><title>${esc(wiG.label)}: ${esc(wiG.text)}</title><animate attributeName="opacity" values="1;.45;1" dur="1.4s" repeatCount="indefinite"/>${svgIconText(p.x, dy(2), wiG.icon, '#ff8a65', `${esc(wiG.label)}: ${esc(cutTxt(wiG.text, 40))}`, `${wiG.label}: ${cutTxt(wiG.text, 40)}`, '600 12px', 'font-size="12" font-weight="600" fill="#ff8a65"')}</g>` : !cur && actG ? `<text x="${p.x}" y="${dy(2)}" text-anchor="middle" font-size="11.5" fill="#e5c07b"><animate attributeName="opacity" values="1;.35;1" dur="1.6s" repeatCount="indefinite"/>● ${esc(actG.short)}</text>` : cur ? `<text x="${p.x}" y="${dy(2)}" text-anchor="middle" font-size="11.5" font-family="ui-monospace, Consolas, monospace" fill="#e5c07b"><title>${esc(cur.name)}: ${esc(cur.text)}\n${t('en curso desde las {time}', { time: fmtTime(cur.ts) })}</title>▶ ${esc(cur.name)}${cur.text ? ': ' + esc(cutTxt(cur.text, 42)) : ''}${run.length > 1 ? ` (+${run.length - 1})` : ''}</text>` : '';
+    let vb;
+    const runLine = wiG ? `<g><title>${esc(wiG.label)}: ${esc(wiG.text)}</title><animate attributeName="opacity" values="1;.45;1" dur="1.4s" repeatCount="indefinite"/>${svgIconText(p.x, dy(2), wiG.icon, '#ff8a65', `${esc(wiG.label)}: ${esc(cutTxt(wiG.text, 40))}`, `${wiG.label}: ${cutTxt(wiG.text, 40)}`, '600 12px', 'font-size="12" font-weight="600" fill="#ff8a65"')}</g>` : (vb = verbOf(s)) ? `<text class="doing" data-sid="${esc(id)}" x="${p.x}" y="${dy(2)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#e5c07b"><title>${cur ? `${esc(cur.name)}: ${esc(cur.text)}\n${t('en curso desde las {time}', { time: fmtTime(cur.ts) })}` : esc(actG?.label || vb)}\n${t('Clic para ver todo lo que ha ido haciendo')}</title><animate attributeName="opacity" values="1;.45;1" dur="1.8s" repeatCount="indefinite"/>▶ ${esc(vb)}</text>` : actG ? `<text x="${p.x}" y="${dy(2)}" text-anchor="middle" font-size="11.5" fill="#e5c07b"><animate attributeName="opacity" values="1;.35;1" dur="1.6s" repeatCount="indefinite"/>● ${esc(actG.short)}</text>` : '';
     const isOpen = convShown() && S.convSid === id, ghost = ghosts.has(id), gt = gtabOf(id);
     const where = gt ? `«${gtabName(gt)}»` : t('«Todas» (sin pestaña)');
     svg += `<g class="node${isOpen ? ' open' : ''}${ghost ? ' ghost' : ''}${drag?.id === id ? ' dragging' : ''}" data-sid="${esc(id)}">
@@ -1671,7 +1694,7 @@ function renderGraph(items) {
   // empezaría de cero en cada consulta y se verían saltar o pararse.
   // Con el botón pulsado sobre un nodo (aún sin arrastrar) no se reescribe: el clic se perdería, porque el elemento
   // pulsado ya no existiría al soltar. Se reescribe en la consulta siguiente.
-  const host = $('graph'), old = host.querySelector(':scope > svg'), hold = S._gdrag && !S._gdrag.moved;
+  const host = $('graph'), old = host.querySelector(':scope > svg'), hold = (S._gdrag && !S._gdrag.moved) || !!S._gDoing;
   if ((svg !== S._gSvg || !old) && !(hold && old)) {
     const t = old?.getCurrentTime?.() || 0;
     host.innerHTML = svg; S._gSvg = svg;
@@ -2516,6 +2539,8 @@ function gtDropTarget(e, d) {
 let gdragRaf = 0;
 $('graph').addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || e.target.closest('.agent')) return;
+  const dg = e.target.closest('.doing');
+  if (dg) { e.preventDefault(); S._gDoing = { sid: dg.dataset.sid, x: e.clientX, y: e.clientY }; return; }
   const nd = e.target.closest('.node'), p = nd && S._gpos[nd.dataset.sid], q = p && svgPt(e); if (!q) return;
   e.preventDefault();
   S._gdrag = { id: nd.dataset.sid, ghost: nd.classList.contains('ghost'), tab: curGtab(), sx: e.clientX, sy: e.clientY, ox: p.x - q.x, oy: p.y - q.y, x: p.x, y: p.y, moved: false };
@@ -2536,6 +2561,8 @@ function gtEndDrag() {
   document.querySelectorAll('#gtabs .drop').forEach(x => x.classList.remove('drop'));
 }
 document.addEventListener('pointerup', (e) => {
+  const dg = S._gDoing; S._gDoing = null;
+  if (dg && Math.hypot(e.clientX - dg.x, e.clientY - dg.y) < 6) { S._gTap = Date.now(); return openHistory(dg.sid); }
   const d = S._gdrag; if (!d) return;
   gtEndDrag();
   // Era un clic: se atiende aquí y no en el onclick del grafo, que el navegador no da si el elemento pulsado se ha
@@ -2617,7 +2644,7 @@ function agentsSvg(s, p, side) {
   if (!ags.length) return '';
   const cut = cutTxt;
   // cada agente ocupa una fila; si está ejecutando algo, una segunda línea con el comando
-  const hs = ags.map(a => (a.state === 'running' && a.current ? 40 : 25));
+  const hs = ags.map(() => 25);  // una fila por agente: nombre y tiempo (el resto, en el tooltip y en su panel)
   const total = hs.reduce((x, y) => x + y, 0) - hs[hs.length - 1];
   const x0 = p.x + side * (pixelArt() ? 44 * NODE_G : 60);
   let yAcc = p.y - total / 2;
@@ -2625,7 +2652,6 @@ function agentsSvg(s, p, side) {
   ags.forEach((a, i) => {
     const y = yAcc, run = a.state === 'running';
     yAcc += hs[i];
-    const curLine = run && a.current ? `<text x="${x0 + side * 17}" y="${y + 19}" text-anchor="${side > 0 ? 'start' : 'end'}" font-size="11" font-family="ui-monospace, Consolas, monospace" fill="#c9a96a">▶ ${esc(a.current.name)}${a.current.text ? ': ' + esc(cut(a.current.text, 40)) : ''}</text>` : '';
     const [col, label] = AGENT_STATE[a.state] || ['#8a93a8', a.state];
     const since = run ? t('trabajando desde hace {dur}', { dur: fmtDur(S.now - (a.resumedAt || a.startedAt)) }) : t('{state} hace {dur}', { state: label, dur: fmtDur(S.now - (a.endedAt || a.lastActivity)) });
     const quiet = run && S.now - a.lastActivity > 3 * 60 * 1000 ? ' · ' + t('sin escribir hace {dur}', { dur: fmtDur(S.now - a.lastActivity) }) : '';
@@ -2633,15 +2659,12 @@ function agentsSvg(s, p, side) {
     const pulse = run ? `<circle cx="${x0 + side * 7}" cy="${y}" r="5" fill="none" stroke="${col}" stroke-width="1.5"><animate attributeName="r" values="5;10;5" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0;.8" dur="1.8s" repeatCount="indefinite"/></circle>` : '';
     const sel = !!(S.agent && S.agent.sid === s.id && S.agent.key === a.key);
     // ancho aproximado del texto, para la zona de clic y el recuadro del seleccionado
-    const l1 = (cut(a.type, 22).length + cut(a.description || '', run ? 26 : 18).length + 11) * 6.6;
-    const l2 = run && a.current ? (4 + (a.current.name || '').length + (a.current.text ? Math.min(40, a.current.text.length) + 2 : 0)) * 6.7 : 0;
-    const w = Math.max(l1, l2) + 26;
+    const w = (cut(a.type, 22).length + 10) * 6.6 + 26;
     out += `<g class="agent${sel ? ' sel' : ''}" data-sid="${esc(s.id)}" data-key="${esc(a.key)}" data-aid="${esc(a.id || '')}"><title>${esc(a.type)} · ${esc(a.description || '')}\n${esc(since + quiet)}${a.background ? '\n' + t('en segundo plano') : ''}${run && a.current ? '\n' + t('Ahora: {name}: {text}', { name: esc(a.current.name), text: esc(a.current.text) }) : ''}\n${t('Clic para ver lo que está haciendo')}</title>
       <rect class="hit" x="${side > 0 ? x0 - 6 : x0 + 6 - w}" y="${y - 13}" width="${w}" height="${hs[i] - 3}" rx="6"/>
       <path d="M${p.x + side * 36},${p.y} C${p.x + side * 48},${p.y} ${x0 - side * 6},${y} ${x0},${y}" fill="none" stroke="#323a4a" stroke-width="1.2"/>
       ${pulse}<circle cx="${x0 + side * 7}" cy="${y}" r="4.5" fill="${col}" fill-opacity="${run ? 1 : .55}"/>
-      <text x="${x0 + side * 17}" y="${y + 4}" text-anchor="${anchor}" font-size="12.5" fill="${run ? '#e7e9ef' : '#8a93a8'}"><tspan font-weight="600" fill="${run ? col : '#8a93a8'}">${esc(cut(a.type, 22))}</tspan> ${esc(cut(a.description || '', run ? 26 : 18))}${run ? '' : a.state === 'done' ? ' ✓' : ' ✗'} <tspan fill="${run ? col : '#5d6579'}" font-size="11.5">· ${fmtDur((run ? S.now : (a.endedAt || a.lastActivity)) - (a.resumedAt || a.startedAt))}</tspan></text>
-      ${curLine}
+      <text x="${x0 + side * 17}" y="${y + 4}" text-anchor="${anchor}" font-size="12.5" fill="${run ? '#e7e9ef' : '#8a93a8'}"><tspan font-weight="600" fill="${run ? col : '#8a93a8'}">${esc(cut(a.type, 22))}</tspan>${run ? '' : a.state === 'done' ? ' ✓' : ' ✗'} <tspan fill="${run ? col : '#5d6579'}" font-size="11.5">· ${fmtDur((run ? S.now : (a.endedAt || a.lastActivity)) - (a.resumedAt || a.startedAt))}</tspan></text>
     </g>`;
   });
   return out + `</g>`;
@@ -2992,6 +3015,38 @@ function pickConvSid() {
 
 // ---------- actividad en curso de una sesión ----------
 // Devuelve {kind, label, since} si la sesión está haciendo algo (o espera un mensaje recién enviado), o null.
+// Lo que hace una sesión, en una palabra (la línea amarilla del grafo): según la herramienta en primer plano.
+// El detalle (herramienta, comando, ruta) sigue en el tooltip y en su conversación
+const VERB_COLOR = { Leyendo: '#7aa2f7', Buscando: '#2ac3de', Escribiendo: '#9ece6a', Ejecutando: '#e5c07b', Probando: '#e0af68', Versionando: '#bb9af7',
+  Navegando: '#73daca', Consultando: '#73daca', Delegando: '#e8875f', Planificando: '#c0caf5', Estudiando: '#c0caf5', Trabajando: '#8a93a8' };
+function verbKey(name, text) {
+  const nm = name || '', tx = text || '';
+  if (/^(Read|NotebookRead)$/.test(nm)) return 'Leyendo';
+  if (/^(Grep|Glob|LS|ToolSearch)$/.test(nm)) return 'Buscando';
+  if (/^(Edit|MultiEdit|Write|NotebookEdit)$/.test(nm)) return 'Escribiendo';
+  if (/^(Bash|BashOutput|PowerShell)/.test(nm)) {
+    if (/\b(tests?|pytest|jest|vitest|verify|spec)\b/i.test(tx)) return 'Probando';
+    if (/^\s*(git|gh)\b|\b(commit|push|pull request|rebase|merge)\b/i.test(tx)) return 'Versionando';
+    return 'Ejecutando';
+  }
+  if (/^(WebFetch|WebSearch)$/.test(nm)) return 'Navegando';
+  if (/^mcp__/.test(nm)) return 'Consultando';
+  if (/^(Agent|Task)$/.test(nm)) return 'Delegando';
+  if (/^(TodoWrite|TaskCreate|TaskUpdate)$/.test(nm)) return 'Planificando';
+  if (nm === 'Skill') return 'Estudiando';
+  return 'Trabajando';
+}
+function verbFor(name, text) { return t(verbKey(name, text)); }
+function verbOf(s) {
+  if (!s || !s.live) return null;
+  const run = s.running || [], fg = run.filter(x => !x.background), cur = fg[fg.length - 1];
+  if (s.status === 'busy' && /compact/i.test(JSON.stringify(s.spinner || ''))) return t('Compactando');
+  if (cur) return verbFor(cur.name, cur.text);
+  if (run.length) return t('Esperando');
+  if (s.status === 'busy') return t('Pensando');
+  if (s.status === 'shell') return t('Ejecutando');
+  return null;
+}
 function activityOf(s) {
   if (!s || !s.live) return null;
   const pend = S.pendingSent[s.id];
@@ -3052,19 +3107,27 @@ function renderConv() {
   $('convHead').innerHTML = `<div class="r1"><span class="nm" style="--c:${c}" title="${esc(sessionName(s.id))}${s.alias ? '\n' + t('Nombre en Claude: {nombre}', { nombre: esc(s.name) }) : ''}">${esc(sessionName(s.id))}</span>${/^[0-9a-f-]{36}$/.test(s.id) ? `<button class="rnbtn" data-rename="${esc(s.id)}" title="${t('Cambiar el nombre con el que la ves aquí')}">${pi('pencil')}</button>` : ''}
     <span class="pill ${esc(s.status)}">${esc(label)}</span><div class="spacer"></div>
     <button class="x" id="convClose" title="${t('Cerrar (Esc)')}">✕</button></div>
-    <div class="r2"><div class="seg" id="convSeg"><button data-m="chat" class="${S.convMode === 'chat' ? 'on' : ''}">${t('Conversación')}</button><button data-m="term" class="${S.convMode === 'term' ? 'on' : ''}">${t('Terminal')}</button></div>
+    <div class="r2"><div class="seg" id="convSeg"><button data-m="chat" class="${S.convMode === 'chat' ? 'on' : ''}">${t('Conversación')}</button><button data-m="term" class="${S.convMode === 'term' ? 'on' : ''}">${t('Terminal')}</button><button data-m="hist" class="${S.convMode === 'hist' ? 'on' : ''}">${t('Histórico')}</button></div>
     ${llmBadge(s)}</div>`;
   $('convClose').onclick = closeConv;
   $('convSeg').onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    S.convMode = b.dataset.m; renderConv();
-    if (S.convMode === 'term') refreshPane(true); else scrollConvBottom();
+    S.convMode = b.dataset.m; S.histOnly = null; S._convH = null; renderConv();
+    if (S.convMode === 'term') refreshPane(true); else if (S.convMode === 'hist') $('convBody').scrollTop = 0; else scrollConvBottom();
   };
   renderComposer(s);
   const sb = $('stopBtn'); if (sb) sb.hidden = !isWorking(s);
   renderMenu(s);
   const body = $('convBody');
   body.classList.toggle('term', S.convMode === 'term');
+  body.classList.toggle('hist', S.convMode === 'hist');
+  if (S.convMode === 'hist') {
+    const hh = historyHtml(sid, S.histOnly);
+    if (hh === S._convH && body.querySelector(':scope > .hlist')) return;  // nada nuevo: ni se toca ni se mueve el scroll
+    const top = body.scrollTop; S._convH = hh; body.innerHTML = hh; body.scrollTop = top;
+    body.querySelector('.hchips')?.addEventListener('click', ev => { const c = ev.target.closest('.hchip'); if (!c) return; S.histOnly = S.histOnly === c.dataset.k ? null : c.dataset.k; renderConv(); });
+    return;
+  }
   if (S.convMode === 'term') {
     if (!s.pane) body.innerHTML = `<div class="empty">${t('La vista de terminal necesita que la sesión corra dentro de tmux.')}<br><span style="color:var(--faint)">${t('Abajo tienes el comando para relanzarla así.')}</span></div>`;
     else if (!body.querySelector('pre.screen')) body.innerHTML = `<pre class="screen">${t('Cargando pantalla…')}</pre>`;
@@ -3820,6 +3883,45 @@ function openRename(sid) {
 }
 function closeModal() { if ($('modal').classList.contains('langm')) return langChoose(LANG); $('modalbg').classList.remove('show'); $('modal').classList.remove('wide', 'setm', 'chgm', 'newm', 'helpm', 'langm'); }
 
+// ---------- histórico de lo que ha hecho una sesión: tercera vista del panel de conversación («Histórico») ----------
+// Todas las herramientas que ha usado (eventos «tool» y «spawn» de S.events), agrupadas por tus mensajes, de la más
+// reciente a la más antigua, con la palabra que tocaba en cada momento, la hora, el detalle y cuánto tardó.
+// Arriba, cuántas veces ha hecho cada cosa: clic en una para filtrar (S.histOnly). También se llega con un clic en
+// la palabra amarilla del grafo (openHistory).
+function historyHtml(sid, only) {
+  const evs = S.events.filter(e => e.session === sid && (e.kind === 'tool' || e.kind === 'spawn' || e.kind === 'prompt' || e.kind === 'compact'));
+  const asAct = e => e.kind === 'spawn' ? { ...e, name: 'Agent', text: `${e.agentType}: ${e.description || ''}` } : e;
+  const acts = evs.filter(e => e.kind === 'tool' || e.kind === 'spawn').map(asAct);
+  const counts = {};
+  for (const e of acts) { const k = verbKey(e.name, e.text); counts[k] = (counts[k] || 0) + 1; }
+  const s = S.sessions[sid], cur = s && verbOf(s);
+  const chips = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
+    `<button class="hchip${only === k ? ' on' : ''}" data-k="${k}" style="--c:${VERB_COLOR[k] || '#8a93a8'}">${esc(t(k))} <b>${n}</b></button>`).join('');
+  const fmtS = ts => new Date(ts).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  let rows = '', group = [], lastP = null;
+  const flush = (p) => {
+    if (group.length) rows = `<div class="hgrp">${p ? `<div class="hprompt" title="${esc(p.text || '')}">${pi('pencil')} <span>${esc(cutTxt((p.text || '').replace(/\s+/g, ' '), 160))}</span><i>${fmtS(p.ts)}</i></div>` : ''}${group.join('')}</div>` + rows;
+    group = [];
+  };
+  for (let i = 0; i < evs.length; i++) {
+    const e = evs[i];
+    if (e.kind === 'prompt') { flush(lastP); lastP = e; continue; }
+    if (e.kind === 'compact') { if (!only) group.unshift(`<div class="hrow hcomp"><span class="ht">${fmtS(e.ts)}</span><span class="hv" style="--c:#8a93a8">${t('Compactando')}</span><span class="hn"></span><span class="hx">${t('Contexto compactado')}</span><span class="hd"></span></div>`); continue; }
+    const a = asAct(e), k = verbKey(a.name, a.text);
+    if (only && k !== only) continue;
+    const nx = evs.slice(i + 1).find(x => x.kind !== 'prompt'), dur = nx ? nx.ts - e.ts : (isWorking(s) ? S.now - e.ts : 0);
+    group.unshift(`<div class="hrow"><span class="ht">${fmtS(e.ts)}</span><span class="hv" style="--c:${VERB_COLOR[k] || '#8a93a8'}">${esc(t(k))}</span><span class="hn">${esc(a.name.replace(/^mcp__/, ''))}</span><span class="hx" title="${esc(a.text || '')}">${esc(a.text || '')}</span><span class="hd">${dur >= 1000 ? fmtDur(dur) : ''}</span></div>`);
+  }
+  flush(lastP);
+  return `<div class="hsum">${t('{n} acciones', { n: acts.length })}${cur ? ` · ${t('ahora')}: <b>${esc(cur)}</b>` : ''}</div>
+    ${chips ? `<div class="hchips">${chips}</div>` : ''}
+    <div class="hlist">${rows || `<div class="hempty">${t('Aún no ha usado ninguna herramienta')}</div>`}</div>`;
+}
+function openHistory(sid) {
+  openConv(sid);
+  S.convMode = 'hist'; S.histOnly = null; S._convH = null; renderConv(); $('convBody').scrollTop = 0;
+}
+
 // ---------- cambios sin commitear: clic en el contador de la tarjeta (changesBadge) ----------
 // GET /api/changes?sid= (git status + git diff --numstat HEAD en la carpeta de la sesión, que pone el servidor).
 const CHG_KINDS = [['conflict', 'U', 'Con conflicto'], ['modified', 'M', 'Modificados'], ['added', 'A', 'Nuevos'], ['renamed', 'R', 'Renombrados'], ['deleted', 'D', 'Borrados']];
@@ -4395,7 +4497,8 @@ function applyVariant(theme) {
 }
 // Pixel art (Ajustes › Tema): muñecos flotando en un cielo nocturno de píxeles, con barra de vida. Sin él, el grafo de
 // siempre: cada sesión en un círculo con el arco de contexto. Clase .nopixel en <html> (la pone el <script> de <head>).
-function pixelArt() { return !document.documentElement.classList.contains('nopixel'); }
+// El tema Moderno no lo admite: con él, siempre círculos (la preferencia se guarda para cuando vuelvas a otro tema).
+function pixelArt() { return curTheme() !== 'moderno' && !document.documentElement.classList.contains('nopixel'); }
 function setPixelArt(on) {
   document.documentElement.classList.toggle('nopixel', !on);
   try { localStorage.setItem('cg.pixel', on ? '1' : '0'); } catch {}
@@ -4414,6 +4517,7 @@ function setTheme(id) {
   try { localStorage.setItem('cg.theme', id); } catch {}
   S.lookDirty = true;
   // el grafo mide el texto (textW) con la fuente del tema: hay que repintarlo con ella, también cuando acabe de cargar
+  S._gSvg = null; S._gvb = null; SKY.sig = ''; SKY.w = 0;  // el grafo cambia de pixel art a círculos (o al revés)
   render(); document.fonts?.ready.then(() => render());
 }
 document.fonts?.ready.then(() => { if (curTheme() !== 'moderno') render(); });
@@ -4438,8 +4542,8 @@ function setThemeBody() {
     <div class="varopts">${vars.map(v => `<button class="varopt${v.id === curV ? ' on' : ''}" data-variant-id="${v.id}" title="${esc(v.name)}">
       <span class="sw">${v.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${esc(v.name)}</button>`).join('')}</div>` : ''}
     <div class="setsec">${t('Grafo')}</div>
-    <label class="chk"><input type="checkbox" id="setPixel" ${pixelArt() ? 'checked' : ''}> ${t('Pixel art')}</label>
-    <div class="hint">${t('Las sesiones flotan en un cielo nocturno de píxeles, con una barra de vida que baja según se llena el contexto. Sin marcar, cada sesión va en un círculo con el arco de contexto.')}</div>`;
+    <label class="chk${cur === 'moderno' ? ' off' : ''}"><input type="checkbox" id="setPixel" ${pixelArt() ? 'checked' : ''}${cur === 'moderno' ? ' disabled' : ''}> ${t('Pixel art')}</label>
+    <div class="hint">${cur === 'moderno' ? t('No disponible con el tema Moderno: elige el tema Retro para usarlo.') : t('Las sesiones flotan en un cielo nocturno de píxeles, con una barra de vida que baja según se llena el contexto. Sin marcar, cada sesión va en un círculo con el arco de contexto.')}</div>`;
 }
 function setLangBody() {
   const cur = LANG;
@@ -5441,6 +5545,7 @@ $('sessions').ondblclick = (e) => {
 $('graph').onclick = (e) => {
   if (Date.now() - (S._gNoClick || 0) < 400) return;  // acaba de soltar un nodo arrastrado
   if (Date.now() - (S._gTap || 0) < 600 && e.target.closest('.node')) return;  // ya lo atendió el pointerup
+  if (e.target.closest('.doing')) return;
   const gh = e.target.closest('.node.ghost');
   if (gh) return setGtab(gtabOf(gh.dataset.sid) || 'all');
   const ag = e.target.closest('.agent');
