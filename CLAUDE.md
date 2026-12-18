@@ -73,7 +73,7 @@ Quien abre la página puede escribir en sesiones de Claude (que ejecutan comando
 
 ## Releases
 
-`./empaquetar.sh <versión>` construye en `dist/` el `.deb`, el `.zip` de Windows, el `.tar.gz` de Linux y `NOTAS.md`, con permisos normalizados (0644 / 0755). Un fichero nuevo que forme parte del programa va en `APP_FILES` (o `WIN_FILES`). `.github/workflows/release.yml` lo ejecuta al subir una etiqueta `vX.Y.Z` y publica la release: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+`./empaquetar.sh <versión>` construye en `dist/` el `.deb`, el `.zip` de Windows, el `.tar.gz` de Linux y `NOTAS.md`, con permisos normalizados (0644 / 0755). Un fichero nuevo que forme parte del programa va en `APP_FILES` (o `WIN_FILES`). La ficha del Centro de aplicaciones de Ubuntu sale de `clawgraph.metainfo.xml` (AppStream: editor, licencia, icono, capturas; el `.deb` la instala con la versión y la fecha puestas); compruébala con `appstreamcli validate --no-net` tras sustituir `@VERSION@` y `@DATE@`. `.github/workflows/release.yml` lo ejecuta al subir una etiqueta `vX.Y.Z` y publica la release: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
 ## Documentación detallada
 

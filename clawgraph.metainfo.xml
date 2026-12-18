@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ficha de ClawGraph para el Centro de aplicaciones de Ubuntu (GNOME Software, Discover…): formato AppStream.
+     empaquetar.sh sustituye @VERSION@ y @DATE@ y lo instala en /usr/share/metainfo/ dentro del .deb.
+     Se comprueba con appstreamcli validate (sin red) sobre este fichero. -->
+<component type="desktop-application">
+  <id>io.github.albertobujan.clawgraph</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>ClawGraph</name>
+  <summary>Live local viewer of your Claude Code sessions</summary>
+  <summary xml:lang="es">Visor local, en vivo, de tus sesiones de Claude Code</summary>
+  <summary xml:lang="fr">Visionneuse locale, en direct, de vos sessions Claude Code</summary>
+  <summary xml:lang="de">Lokale Live-Ansicht deiner Claude-Code-Sitzungen</summary>
+
+  <developer id="io.github.albertobujan">
+    <name>AlbertoBujan</name>
+  </developer>
+
+  <description>
+    <p>
+      ClawGraph shows every Claude Code session running on this computer as a live graph: the messages they send
+      each other, your prompts, their subagents, how much context they use, their git branch and pull requests.
+    </p>
+    <p xml:lang="es">
+      ClawGraph muestra como un grafo en vivo todas las sesiones de Claude Code de este equipo: los mensajes que se
+      mandan entre ellas, tus prompts, sus subagentes, cuánto contexto llevan, su rama de git y sus pull requests.
+    </p>
+    <p>You can also act on them from its own window:</p>
+    <p xml:lang="es">Y desde su propia ventana puedes actuar sobre ellas:</p>
+    <ul>
+      <li>Write to a session and answer its questions and menus</li>
+      <li xml:lang="es">Escribir a una sesión y contestar sus preguntas y menús</li>
+      <li>Start, compact, organise and close sessions</li>
+      <li xml:lang="es">Arrancar, compactar, organizar y cerrar sesiones</li>
+      <li>See everything each session has been doing, step by step</li>
+      <li xml:lang="es">Ver todo lo que ha ido haciendo cada sesión, paso a paso</li>
+      <li>Review and merge pull requests</li>
+      <li xml:lang="es">Revisar y mergear pull requests</li>
+      <li>Modern and Retro themes, with a pixel-art night sky</li>
+      <li xml:lang="es">Temas Moderno y Retro, con un cielo nocturno en pixel art</li>
+    </ul>
+    <p>Everything stays on your computer. It needs Claude Code installed, and tmux to write to the sessions.</p>
+    <p xml:lang="es">Todo se queda en tu equipo. Necesita Claude Code instalado, y tmux para escribir a las sesiones.</p>
+  </description>
+
+  <launchable type="desktop-id">clawgraph.desktop</launchable>
+  <icon type="stock">clawgraph</icon>
+  <icon type="remote" width="256" height="256">https://raw.githubusercontent.com/AlbertoBujan/ClawGraph/main/iconos/clawgraph.png</icon>
+
+  <url type="homepage">https://github.com/AlbertoBujan/ClawGraph</url>
+  <url type="bugtracker">https://github.com/AlbertoBujan/ClawGraph/issues</url>
+  <url type="vcs-browser">https://github.com/AlbertoBujan/ClawGraph</url>
+
+  <categories>
+    <category>Development</category>
+  </categories>
+  <keywords>
+    <keyword>Claude</keyword>
+    <keyword>Claude Code</keyword>
+    <keyword>AI</keyword>
+    <keyword>agents</keyword>
+    <keyword>sessions</keyword>
+    <keyword xml:lang="es">sesiones</keyword>
+    <keyword xml:lang="es">agentes</keyword>
+  </keywords>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Sessions floating in a pixel-art night sky, with the chat between two of them</caption>
+      <caption xml:lang="es">Las sesiones flotando en un cielo nocturno de pixel art, con el chat entre dos de ellas</caption>
+      <image>https://raw.githubusercontent.com/AlbertoBujan/ClawGraph/main/docs/capturas/graph-and-chat.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A session's conversation: prompts, answers, tools and a subagent</caption>
+      <caption xml:lang="es">La conversación de una sesión: prompts, respuestas, herramientas y un subagente</caption>
+      <image>https://raw.githubusercontent.com/AlbertoBujan/ClawGraph/main/docs/capturas/conversation.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The Modern theme</caption>
+      <caption xml:lang="es">El tema Moderno</caption>
+      <image>https://raw.githubusercontent.com/AlbertoBujan/ClawGraph/main/docs/capturas/modern-theme.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Open pull requests of the repositories in use</caption>
+      <caption xml:lang="es">Las pull requests abiertas de los repositorios en uso</caption>
+      <image>https://raw.githubusercontent.com/AlbertoBujan/ClawGraph/main/docs/capturas/prs.png</image>
+    </screenshot>
+  </screenshots>
+
+  <releases>
+    <release version="@VERSION@" date="@DATE@">
+      <url type="details">https://github.com/AlbertoBujan/ClawGraph/releases/tag/v@VERSION@</url>
+    </release>
+  </releases>
+
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">1024</display_length>
+  </requires>
+</component>

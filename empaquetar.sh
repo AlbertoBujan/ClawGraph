@@ -41,7 +41,10 @@ copy_app() {  # copy_app <destino>
 PKG="$WORK/deb"
 copy_app "$PKG/opt/clawgraph"
 mkdir -p "$PKG/usr/bin" "$PKG/usr/share/applications" "$PKG/usr/share/icons/hicolor/256x256/apps" \
-         "$PKG/usr/share/icons/hicolor/scalable/apps" "$PKG/DEBIAN"
+         "$PKG/usr/share/icons/hicolor/scalable/apps" "$PKG/usr/share/metainfo" "$PKG/DEBIAN"
+# ficha del Centro de aplicaciones (AppStream): nombre, editor, licencia, icono, capturas, fecha de la versión
+sed "s/@VERSION@/$VERSION/g; s/@DATE@/$(date -u +%F)/g" "$DIR/clawgraph.metainfo.xml" \
+  > "$PKG/usr/share/metainfo/io.github.albertobujan.clawgraph.metainfo.xml"
 ln -s ../../opt/clawgraph/clawgraph.sh "$PKG/usr/bin/clawgraph"
 ln -s ../../opt/clawgraph/cgclaude.sh "$PKG/usr/bin/cgclaude"
 cp "$DIR/iconos/clawgraph.png" "$PKG/usr/share/icons/hicolor/256x256/apps/clawgraph.png"
@@ -52,6 +55,8 @@ cat > "$PKG/usr/share/applications/clawgraph.desktop" <<EOF
 Type=Application
 Name=ClawGraph
 Comment=Visor de sesiones de Claude Code
+Comment[en]=Claude Code session viewer
+Keywords=Claude;IA;AI;sesiones;sessions;agentes;agents;
 Exec=clawgraph
 Icon=clawgraph
 Terminal=false
