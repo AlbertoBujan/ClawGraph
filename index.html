@@ -1799,6 +1799,15 @@ function skyFit() {
   cv.style.left = g.offsetLeft + 'px'; cv.style.top = g.offsetTop + 'px';
   cv.style.width = w * P + 'px'; cv.style.height = h * P + 'px';
   if (w === SKY.w && h === SKY.h || w < 4 || h < 4) return;
+  // Pintar el cielo entero cuesta (~100 ms: montañas, bosque, nubes, vía láctea): mientras la ventana cambia de
+  // tamaño se estira el que hay y se rehace cuando para (200 ms sin cambios).
+  if (SKY.w) {
+    clearTimeout(SKY.rt);
+    if (performance.now() - (SKY.lastFit || 0) < 200) {
+      SKY.lastFit = performance.now(); SKY.rt = setTimeout(skyFit, 220); return;
+    }
+  }
+  SKY.lastFit = performance.now();
   SKY.w = cv.width = w; SKY.h = cv.height = h;
   skyBuild(); skyDraw(Date.now());
 }
@@ -2207,11 +2216,26 @@ document.addEventListener('pointerdown', (e) => {
   const main = document.querySelector('.main').getBoundingClientRect();
   let w = 0;
   grip.classList.add('on'); document.body.classList.add('dresize');
+  // Mientras se arrastra, el ancho va en línea en los paneles y en el hueco que dejan (grafo, PRs), no en la variable
+  // --drawer-user de :root: cambiar una variable de la raíz recalcula el estilo de toda la página (miles de
+  // elementos) en cada movimiento, y en WebKit (ventana de Linux) el arrastre iba a tirones. Al soltar se guarda en
+  // la variable y se quitan los estilos en línea. Como mucho un cambio por fotograma.
+  const live = [$('conv'), $('chat'), $('agDrawer')], pad = [[$('graph'), 0], [document.querySelector('.prs'), 22]].filter(([el]) => el);
+  let raf = 0;
+  const apply = () => {
+    raf = 0;
+    for (const el of live) el.style.width = w + 'px';
+    for (const [el, extra] of pad) el.style.paddingRight = el.classList.contains('withdrawer') ? (w + extra) + 'px' : '';
+  };
   const move = (ev) => {
     w = Math.round(Math.max(DRAWER_MIN, Math.min(main.right - ev.clientX, main.width - DRAWER_KEEP)));
-    setDrawerW(w);
+    if (!raf) raf = requestAnimationFrame(apply);
   };
   const up = () => {
+    cancelAnimationFrame(raf); raf = 0;
+    if (w) setDrawerW(w);
+    for (const el of live) el.style.width = '';
+    for (const [el] of pad) el.style.paddingRight = '';
     document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
     grip.classList.remove('on'); document.body.classList.remove('dresize');
     if (w) try { localStorage.setItem('cg.drawerw', String(w)); } catch {}
