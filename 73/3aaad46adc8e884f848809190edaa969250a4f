@@ -1,0 +1,27 @@
+README.es.md
+  s_dd7538e0730ed3::t_8e97852d47936d 18,292,350
+README.md
+  s_dd7538e0730ed3::t_9c613b7f574650 20-21,37
+docs/frontend.md
+  s_dd7538e0730ed3::t_090fc6c85a1d14 44-45
+idiomas.json
+  s_dd7538e0730ed3::t_191f3dd9ec9902 756-777,1533-1554,2310-2331
+index.html
+  s_dd7538e0730ed3::t_a495712a93c31a 47,103,105,150-170,881,1672-1673,1697,2542-2543,2564-2565,2647,2662,2667,3018-3049,3110,3115-3116,3123-3130,3886-3924,4500-4501,4520,4545-4546,5548
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "733aaad46adc8e884f848809190edaa969250a4f",
+  "prompts": {},
+  "sessions": {
+    "s_dd7538e0730ed3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6970c6dd-8a22-479d-bef4-599bd4e923c1",
+        "model": "unknown"
+      },
+      "human_author": "Alberto Buján <71450050+AlbertoBujan@users.noreply.github.com>"
+    }
+  }
+}
