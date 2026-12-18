@@ -47,6 +47,15 @@ class Visor(Gtk.Application):
         win.set_default_size(1500, 950)
         if os.path.exists(ICON):
             win.set_icon_from_file(ICON)
+        # sin proxy: la ventana solo habla con localhost, y con un proxy del sistema (redes de empresa) podría quedarse
+        # esperándolo o mandarle hasta las peticiones a localhost
+        try:
+            WebKit2.WebContext.get_default().get_website_data_manager().set_network_proxy_settings(WebKit2.NetworkProxyMode.NO_PROXY, None)
+        except Exception:
+            try:
+                WebKit2.WebContext.get_default().set_network_proxy_settings(WebKit2.NetworkProxyMode.NO_PROXY, None)
+            except Exception:
+                pass
         view = WebKit2.WebView()
         st = view.get_settings()
         # la página distingue esta ventana por el agente de usuario (sin el aviso del navegador al cerrar)

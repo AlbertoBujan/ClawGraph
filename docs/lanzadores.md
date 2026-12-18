@@ -40,6 +40,11 @@ La equivalente de `ventana.py`: una ventana de Windows de verdad que intercepta 
 - Tema e idioma: la app los manda al servidor (`look=` en `/api/state`, al pintar y al cambiar), que los guarda en `~/.config/clawgraph/aspecto.json` y los devuelve en `uiLook`; el lanzador los copia a `%LOCALAPPDATA%\ClawGraph\aspecto.json` (`Save-Look`) al final de cada arranque. Un cambio de tema se ve en la página de carga a partir del arranque siguiente al siguiente.
 - La pantalla de carga de la propia app (`#boot`) está en [frontend.md](frontend.md).
 
+## Linux: proxy y puerto ocupado
+
+- `clawgraph.sh` comprueba si el visor vive (`viewer_mode`) con urllib **sin proxy** (`ProxyHandler({})`): con `http_proxy` en el entorno, urllib manda al proxy hasta la petición a `127.0.0.1`; el lanzador creía que el servidor no había arrancado, salía con error (desde el icono solo se veía el cursor de carga) y los siguientes intentos chocaban con «Address already in use». `ventana.py` pone también WebKit sin proxy.
+- Antes de arrancar, si el puerto está cogido y no contesta como el visor: si es un `server.py --port <puerto>` (colgado o de otra versión) lo para y arranca de nuevo; si es otro programa, falla diciendo cuál (`ss`).
+
 ## Ventana de Chrome (resto de casos)
 
 - Chrome/Chromium/Edge/Brave con `--app`, `--no-proxy-server` (ver arriba) y un perfil aparte (`~/.config/clawgraph/ventana`, `%LOCALAPPDATA%\ClawGraph\ventana`); `--pestana` / `-Pestana` abre una pestaña normal.

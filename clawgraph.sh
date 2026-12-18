@@ -76,7 +76,9 @@ fail() {
 viewer_mode() {
   python3 - "$PORT" <<'PY' 2>/dev/null
 import json, sys, urllib.request
-d = json.load(urllib.request.urlopen(f"http://127.0.0.1:{sys.argv[1]}/api/state?since=999999999", timeout=3))
+# sin proxy: con http_proxy en el entorno (redes de empresa), urllib mandaría al proxy hasta la petición a 127.0.0.1
+op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+d = json.load(op.open(f"http://127.0.0.1:{sys.argv[1]}/api/state?since=999999999", timeout=5))
 print("remote" if d.get("remote") else "local")
 PY
 }
@@ -90,6 +92,17 @@ stop_viewer() {
 
 start_viewer() {
   command -v python3 >/dev/null || fail "Falta python3: sudo apt install python3"
+  # el puerto ya está cogido pero no contesta como el visor: si es un ClawGraph colgado (o de una versión anterior)
+  # se para; si es otro programa, se dice cuál en vez de fallar con «Address already in use» en el log
+  if ! python3 -c 'import socket,sys; s=socket.socket(); s.bind(("127.0.0.1", int(sys.argv[1])))' "$PORT" 2>/dev/null; then
+    if pgrep -f "server.py --port $PORT" >/dev/null; then
+      step "Había un ClawGraph en el puerto $PORT que no contesta: lo reinicio." "$Y"
+      pkill -f "server.py --port $PORT"; sleep 1
+    else
+      local who; who="$(ss -ltnpH "sport = :$PORT" 2>/dev/null | grep -o 'users:(("[^"]*' | head -n1 | cut -d'"' -f2)"
+      fail "El puerto $PORT lo está usando otro programa${who:+ ($who)}. Ciérralo o arranca con: clawgraph --port 8766"
+    fi
+  fi
   command -v tmux   >/dev/null || step "Aviso: falta tmux (sudo apt install tmux). Sin él no podrás escribir a las sesiones ni arrancarlas." "$Y"
   command -v gh     >/dev/null || step "Aviso: falta gh (GitHub CLI). La pestaña PRs no funcionará." "$Y"
   # claude se busca con una shell de login interactiva, igual que al arrancar sesiones desde el visor
