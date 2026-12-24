@@ -5350,7 +5350,7 @@ function teamWho() {
   </section>${teamRepos()}`;
 }
 // repos que se revisan rama a rama (para ver commits en ramas feature antes del merge); además se revisan siempre
-// los repos en los que cada persona se ha movido en los últimos 90 días. Sugerencias: repos con actividad del
+// los repos en los que cada persona ha tenido PRs (90 días) o commits (14 días). Sugerencias: repos con actividad del
 // equipo que no están en la lista.
 function teamRepos() {
   const f = TM.follows || { users: [], repos: [] }, low = new Set(f.repos.map(r => r.toLowerCase()));
@@ -5360,7 +5360,7 @@ function teamRepos() {
   const repos = [...f.repos].sort((a, b) => a.localeCompare(b));
   return `<section class="tsec"><h2>${t('Repos revisados rama a rama')}</h2>
     <div class="tnote" style="margin:0 0 8px">${t('De estos repos se miran todas las ramas, para ver los commits en ramas feature antes de que haya PR.')}
-      ${t('Además se revisan siempre los repos en los que cada persona ha tenido commits o PRs en los últimos 90 días, y los commits de la rama principal, las PRs y las reviews se buscan en todo GitHub.')}</div>
+      ${t('Además se revisan siempre los repos en los que cada persona ha tenido PRs en los últimos 90 días o commits en los últimos 14, y los commits de la rama principal, las PRs y las reviews se buscan en todo GitHub.')}</div>
     <details id="tRepos"${TM.reposOpen ? ' open' : ''}><summary>${plural(repos.length, t('repo en la lista'), t('repos en la lista'))}</summary>
       <div class="twho" style="margin-top:8px">${repos.map(r => `<span class="twu"><a href="https://github.com/${esc(r.split('/').map(encodeURIComponent).join('/'))}" target="_blank" rel="noopener">${esc(r)}</a><button data-trrm="${esc(r)}" title="${esc(t('Quitar {repo} de la lista', { repo: r }))}" aria-label="${esc(t('Quitar {repo}', { repo: r }))}">×</button></span>`).join('') || `<span class="tnone">${t('Ninguno.')}</span>`}</div></details>
     ${sug.length ? `<div class="tsug"><span class="tnote">${t('Con actividad del equipo y fuera de la lista (ya se revisan mientras haya actividad reciente; añádelos para no perderlos):')}</span>
@@ -5385,7 +5385,17 @@ function teamStatusHtml() {
   const tm = S.team || {};
   if (tm.running) return `<span class="run">${t('Actualizando desde GitHub… {progreso}', { progreso: esc(tm.progress || '') })}</span>`;
   if (tm.error) return `<span class="err">${esc(tm.error)}</span>`;
-  return t('Se actualiza al arrancar ClawGraph');
+  return tm.ver ? t('Última actualización: {cuando}', { cuando: tUpdated(tm.ver * 1000) }) : t('Sin actualizar todavía');
+}
+// cuándo se actualizaron los datos: minutos u horas el primer día, «ayer» hasta las 48 h y luego dd/mm/aa hh:mm
+function tUpdated(ms) {
+  const min = Math.floor((Date.now() - ms) / 60000), h = Math.floor(min / 60);
+  if (min < 1) return t('ahora mismo');
+  if (min < 60) return min === 1 ? t('hace 1 minuto') : t('hace {n} minutos', { n: min });
+  if (h < 24) return h === 1 ? t('hace 1 hora') : t('hace {n} horas', { n: h });
+  if (h < 48) return t('ayer');
+  const d = new Date(ms), p2 = n => String(n).padStart(2, '0');
+  return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${p2(d.getFullYear() % 100)} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
 }
 function renderTeam(force) {
   const tm = S.team || {};
@@ -5399,11 +5409,11 @@ function renderTeam(force) {
       ${sn ? `<span>${t('Últimos 7 días (se puede ir atrás hasta el {fecha})', { fecha: esc(fmtD(sn.window[0])) })}</span><span>${t('Actualizado: {fecha}, {hora}', { fecha: esc(fmtWD(sn.date)), hora: esc(sn.time) })}</span>
       <span>${t('{repos} rama a rama', { repos: plural(sn.reposScanned, t('repo revisado'), t('repos revisados')) })}</span>
       ${sn.fallos?.length ? `<span class="bad">${t('GitHub no reconoce: {logins}', { logins: esc(sn.fallos.join(', ')) })}</span>` : ''}` : `<span>${t('Actividad en GitHub de cada persona del equipo')}</span>`}</div></div>
-    <div class="trefresh"><span id="tStatus">${teamStatusHtml()}</span><button class="tbtn" id="tRefresh" ${tm.running ? 'disabled' : ''} title="${t('Consulta GitHub ahora (tarda 15–25 min)')}">${pi('reload')} ${t('Actualizar ahora')}</button></div></div>`;
+    <div class="trefresh"><span id="tStatus">${teamStatusHtml()}</span><button class="tbtn" id="tRefresh" ${tm.running ? 'disabled' : ''} title="${t('Consulta GitHub ahora (tarda 1–3 min)')}">${pi('reload')} ${t('Actualizar ahora')}</button></div></div>`;
   let body;
   if (!TM.loaded) body = `<div class="tempty">${t('Cargando…')}</div>`;
   else if (!(TM.follows?.users || []).length) body = `<div class="tempty">${t('El equipo está vacío. Añade abajo a las personas que quieras seguir por su login de GitHub y pulsa «Actualizar ahora».')}</div>`;
-  else if (!people.length) body = `<div class="tempty">${t('Aún no hay datos. Se recogen de GitHub al arrancar ClawGraph o al pulsar «Actualizar ahora», y tardan 15–25 minutos.')}</div>`;
+  else if (!people.length) body = `<div class="tempty">${t('Aún no hay datos. Se recogen de GitHub al arrancar ClawGraph o al pulsar «Actualizar ahora», y tardan 1–3 minutos.')}</div>`;
   else {
     if (!people.some(p => p.login === TM.sel)) TM.sel = people[0].login;
     const all = teamAlerts(), al = all.filter(a => !TM.seen[a[5]]), hid = all.filter(a => TM.seen[a[5]]);

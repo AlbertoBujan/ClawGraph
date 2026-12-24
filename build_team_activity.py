@@ -9,7 +9,7 @@ Mapa del equipo: ¿está trabajando cada persona del equipo y en qué?
 
 follows.json = {"repos": ["dueño/nombre", ...], "users": ["login", ...]}. Escribe {"snapshot": ..., "team": [...]} en --out (o en la
 salida estándar) y termina imprimiendo UNA línea «OK: …» (o «ERROR: …», sin escribir nada). El progreso va
-a stderr. Tarda 15–25 min.
+a stderr. Tarda 1–3 min.
 
 Sin dependencias: solo librería estándar de Python 3.8+ y `gh`.
 """
@@ -19,7 +19,9 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 TICKET_RE = re.compile(r"\b([A-Z][A-Z0-9]{1,14}-\d{1,7})\b")
@@ -30,7 +32,10 @@ REPO_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9_.-]{1,100}$
 RETRIES = 5
 COMMITS_MAX = 500
 PAGE = 7  # días por página en la vista
-DISCOVER_DAYS = 90  # repos en los que se ha movido cada persona (commits o PRs): también se revisan rama a rama
+DISCOVER_DAYS = 90  # repos en los que cada persona ha tenido PRs: también se revisan rama a rama
+WORKERS = 4  # consultas GraphQL a la vez (personas y ramas de repos)
+SEARCH_GAP = 2.2  # la búsqueda de commits admite 30 peticiones/min
+SEARCH_LOCK = threading.Lock()  # y de una en una: es la que dispara el límite secundario de GitHub (65 s de espera)
 
 DEFAULT_FOLLOWS = {"users": [], "repos": []}  # lienzo en blanco: se añaden desde la vista «Equipo»
 
@@ -74,7 +79,8 @@ def _wait_for(err):
     e = (err or "").lower()
     if "rate limit" in e or "secondary" in e or "http 403" in e or "http 429" in e or "abuse" in e:
         return 65
-    if "http 502" in e or "http 504" in e or "timeout" in e or "timed out" in e or "http 500" in e:
+    if "http 502" in e or "http 504" in e or "timeout" in e or "timed out" in e or "http 500" in e \
+            or "unexpected end of json" in e:
         return 5
     return None
 
@@ -194,15 +200,19 @@ def search_prs(q, fields, limit=200, extra_vars=None, extra_decl=""):
     return out
 
 
-def search_commits(login, since_disc):
-    """Commits en la rama por defecto de cualquier repo (lo que indexa la búsqueda) desde since_disc (DISCOVER_DAYS).
+def _search_commits_page(fields):
+    with SEARCH_LOCK:
+        time.sleep(SEARCH_GAP)
+        return (gh_api("search/commits", {"sort": "committer-date", "order": "desc", **fields}) or {}).get("items") or []
+
+
+def search_commits(login, since_day):
+    """Commits en la rama por defecto de cualquier repo (lo que indexa la búsqueda) desde since_day.
+    Solo la ventana: pedir más días son muchas más páginas y GitHub corta con su límite secundario.
     Hasta 10 páginas de 100: el máximo que da la búsqueda de GitHub."""
     items = []
     for page in range(1, 11):
-        time.sleep(2.2)  # la búsqueda de commits admite 30 peticiones/min
-        d = gh_api("search/commits", {"q": f"author:{login} committer-date:>={since_disc}",
-                                      "sort": "committer-date", "order": "desc", "per_page": 100, "page": page})
-        got = (d or {}).get("items") or []
+        got = _search_commits_page({"q": f"author:{login} committer-date:>={since_day}", "per_page": 100, "page": page})
         items += got
         if len(got) < 100:
             break
@@ -210,9 +220,7 @@ def search_commits(login, since_disc):
 
 
 def last_commit_ever(login):
-    time.sleep(2.2)
-    d = gh_api("search/commits", {"q": f"author:{login}", "sort": "committer-date", "order": "desc", "per_page": 1})
-    for it in (d or {}).get("items") or []:
+    for it in _search_commits_page({"q": f"author:{login}", "per_page": 1}):
         return ((it.get("commit") or {}).get("committer") or {}).get("date")
     return None
 
@@ -362,20 +370,20 @@ def collect(follows, days=14, log=_log):
     def in_win(local):
         return bool(local) and local >= since_local
 
-    people, fallos, discovered = [], [], set()
+    fallos, discovered = [], set()
     # 1) por persona: perfil, commits de la rama por defecto, PRs y reviews
-    for i, login in enumerate(users, 1):
+    def person(i, login):
         log(f"persona {login} ({i}/{len(users)})")
         try:
             prof = gh_api(f"users/{login}")
         except GhError:
             fallos.append(login)
-            continue
+            return None
         login = prof.get("login") or login
         p = {"login": login, "name": (prof.get("name") or "").strip(), "avatar": prof.get("avatar_url") or "", "_dates": []}
         # commits (rama por defecto, cualquier repo)
         p["_search"] = []
-        for it in search_commits(login, since_disc):
+        for it in search_commits(login, since_day):
             repo = (it.get("repository") or {})
             full = repo.get("full_name")
             if not full or not REPO_RE.match(full):
@@ -436,15 +444,23 @@ def collect(follows, days=14, log=_log):
                          "url": x.get("url"), "author": (x.get("author") or {}).get("login") or "",
                          "draft": bool(x.get("isDraft")), "since": to_local(max(asked) if asked else x.get("createdAt"))})
         p["reviewsPending"] = sorted(pend, key=lambda r: r["since"] or "")
-        people.append(p)
+        return p
+
+    with ThreadPoolExecutor(WORKERS) as ex:
+        people = [p for p in ex.map(person, range(1, len(users) + 1), users) if p]
 
     # 2) commits en todas las ramas de los repos del equipo y de los descubiertos (una consulta por repo)
     low = {r.lower() for r in team_repos}
     scan = team_repos + sorted(r for r in discovered if r and REPO_RE.match(r) and r.lower() not in low)
     branch_commits, scanned = [], 0
-    for name in scan:
+
+    def branches(name):
         log(f"  ramas {name}")
-        default, found = scan_repo(name, since_iso, since_dt)
+        return scan_repo(name, since_iso, since_dt)
+
+    with ThreadPoolExecutor(WORKERS) as ex:
+        results = list(ex.map(branches, scan))
+    for name, (default, found) in zip(scan, results):
         if default is None and not found:
             continue
         scanned += 1

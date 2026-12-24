@@ -2754,7 +2754,7 @@ def clean_commands(raw):
 
 # ---------- vista «Equipo»: actividad en GitHub de cada persona del equipo ----------
 # La recogida es build_team_activity.py (también se puede ejecutar suelto). Se hace una vez al arrancar el servidor
-# y después solo al pulsar «Actualizar ahora», y tarda 15–25 min. El equipo (logins y repos que se revisan rama a rama) está en ~/.config/clawgraph/equipo.json; el
+# y después solo al pulsar «Actualizar ahora», y tarda 1–3 min. El equipo (logins y repos que se revisan rama a rama) está en ~/.config/clawgraph/equipo.json; el
 # resultado, en ~/.cache/clawgraph/equipo.json. Un cerrojo (equipo.lock) evita que dos instancias lo hagan a la vez.
 TEAM_USERS_MAX = 50
 TEAM_REPOS_MAX = 300

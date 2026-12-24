@@ -5,9 +5,9 @@ Actividad en GitHub de cada persona del equipo, sin relación con las sesiones. 
 ## Recogida
 
 - `build_team_activity.py`: `collect(follows, days, log)`, que lanza `TeamError` si no puede; también se ejecuta suelto (ver `--help`).
-- La hace el hilo `Team.loop`: al arrancar el servidor (`manual` empieza en `True`) solo si los datos tienen más de `TEAM_STARTUP_FRESH` (12 h), porque el servidor se apaga al cerrar la ventana y se arranca en cada apertura; luego solo al pulsar «Actualizar ahora» (`op: refresh` pone `manual` y despierta el hilo). Sin actualización periódica, a propósito: la recogida es larga y gasta el límite de la API de GitHub.
-- Tarda 15–25 min: la búsqueda de commits va a 30 peticiones/min y hay una consulta GraphQL por repo (todas las ramas).
-- Además de los repos configurados, revisa rama a rama los descubiertos (commits en la rama principal o PRs de cada persona en los últimos `DISCOVER_DAYS` = 90 días; la búsqueda de commits llega a 10 páginas).
+- La hace el hilo `Team.loop`: al arrancar el servidor (`manual` empieza en `True`) solo si los datos tienen más de `TEAM_STARTUP_FRESH` (12 h), porque el servidor se apaga al cerrar la ventana y se arranca en cada apertura; luego solo al pulsar «Actualizar ahora» (`op: refresh` pone `manual` y despierta el hilo). Sin actualización periódica, a propósito: la recogida gasta el límite de la API de GitHub.
+- Tarda 1–3 min (8 personas, 28 repos). Personas y ramas de repos van en paralelo (`WORKERS`); la búsqueda de commits, de una en una (`SEARCH_LOCK`) y solo de la ventana de 14 días: es la que dispara el límite secundario de GitHub, y cada vez son 65 s de espera. No la amplíes a más días: con 90 tardaba 8–12 min.
+- Además de los repos configurados, revisa rama a rama los descubiertos (PRs de cada persona en los últimos `DISCOVER_DAYS` = 90 días, o commits en la rama principal en la ventana). `contributionsCollection` no sirve para descubrirlos: no da los repos de organizaciones que ocultan esas contribuciones.
 - Las búsquedas van a todo GitHub (lo que vea el `gh` del usuario).
 - Resultado en `~/.cache/clawgraph/equipo.json` (escritura atómica), que `reload_data` relee si cambia; `equipo.lock` (`flock`) impide que dos instancias consulten a la vez.
 
